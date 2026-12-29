@@ -22,6 +22,19 @@ const TLS_DIR = process.env.NEON_TLS_DIR || '/sdcard/dsh/neon-lan-certs';
 // Node 内部只需要监听 HTTP，绝不能再读自签证书 / 做 301 跳转。
 const IS_RENDER = !!(process.env.RENDER || process.env.RENDER_EXTERNAL_URL || process.env.RENDER_EXTERNAL_HOSTNAME);
 const PUBLIC_URL = String(process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+/* ---------------- 账号 / 云存档配置 ----------------
+ * Render 免费实例的文件系统是临时的（休眠 / 重启 / 重新部署都会清空），
+ * 所以线上必须用外部数据库。这里接 Supabase REST（无需 npm 依赖）；
+ * 没有配置 Supabase 时：非 Render 环境用本地 JSON 文件，方便测试；
+ * Render 环境则关闭云存档，避免玩家误以为存档是永久的。
+ */
+const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
+const SUPABASE_URL = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+const SUPABASE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+const SUPABASE_READY = !!(SUPABASE_URL && SUPABASE_KEY);
+const ACCOUNTS_ENABLED = SUPABASE_READY || !IS_RENDER;
+const ACCOUNT_SECRET = process.env.ACCOUNT_SECRET || SUPABASE_KEY || 'sector-zero-local-dev-secret';
+const ACCOUNTS_FILE = path.join(DATA_DIR, 'accounts.json');
 let tlsCredentials = null;
 try {
   if (IS_RENDER) throw new Error('TLS terminated by proxy platform');
@@ -163,6 +176,288 @@ function staticFile(req, res) {
   }
 }
 
+/* ---------------- 账号系统 / 云存档 ---------------- */
+let localAccountsCache = null;
+function loadLocalAccounts() {
+  if (localAccountsCache) return localAccountsCache;
+  try {
+    localAccountsCache = JSON.parse(fs.readFileSync(ACCOUNTS_FILE, 'utf8')) || {};
+  } catch (e) {
+    localAccountsCache = {};
+  }
+  return localAccountsCache;
+}
+function saveLocalAccounts() {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const tmp = ACCOUNTS_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(localAccountsCache, null, 2));
+    fs.renameSync(tmp, ACCOUNTS_FILE);
+  } catch (e) {
+    console.warn('[accounts] local save failed:', e && e.message);
+  }
+}
+function supabaseError(action, status, text) {
+  const e = new Error('Supabase ' + action + ' HTTP ' + status + ' ' + String(text || '').slice(0, 200));
+  if (/does not exist|42P01|Could not find the table/i.test(String(text || ''))) {
+    e.publicMessage = '云数据库表不存在，请先在 Supabase SQL Editor 执行 supabase-schema.sql';
+  } else if (status === 401 || status === 403) {
+    e.publicMessage = '云数据库密钥无效，请检查 SUPABASE_SERVICE_ROLE_KEY';
+  }
+  return e;
+}
+function supabaseHeaders(extra = {}) {
+  return Object.assign({
+    apikey: SUPABASE_KEY,
+    Authorization: 'Bearer ' + SUPABASE_KEY,
+    'Content-Type': 'application/json'
+  }, extra);
+}
+async function accountGet(username) {
+  if (SUPABASE_READY) {
+    const url = SUPABASE_URL + '/rest/v1/game_accounts?username=eq.' + encodeURIComponent(username) + '&select=*';
+    const r = await fetch(url, { headers: supabaseHeaders() });
+    if (!r.ok) throw supabaseError('select', r.status, await r.text());
+    const rows = await r.json();
+    return Array.isArray(rows) && rows[0] ? rows[0] : null;
+  }
+  if (!ACCOUNTS_ENABLED) return null;
+  const accounts = loadLocalAccounts();
+  return accounts[username] || null;
+}
+async function accountCreate(record) {
+  if (SUPABASE_READY) {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/game_accounts', {
+      method: 'POST',
+      headers: supabaseHeaders({ Prefer: 'return=representation' }),
+      body: JSON.stringify(record)
+    });
+    if (r.status === 409) {
+      const e = new Error('账号已存在'); e.code = 'EXISTS'; throw e;
+    }
+    if (!r.ok) throw supabaseError('insert', r.status, await r.text());
+    const rows = await r.json();
+    return Array.isArray(rows) && rows[0] ? rows[0] : record;
+  }
+  const accounts = loadLocalAccounts();
+  if (accounts[record.username]) {
+    const e = new Error('账号已存在'); e.code = 'EXISTS'; throw e;
+  }
+  const now = new Date().toISOString();
+  accounts[record.username] = Object.assign({ created_at: now, updated_at: now }, record);
+  saveLocalAccounts();
+  return accounts[record.username];
+}
+async function accountUpdateProfile(username, profile) {
+  if (SUPABASE_READY) {
+    const url = SUPABASE_URL + '/rest/v1/game_accounts?username=eq.' + encodeURIComponent(username);
+    const r = await fetch(url, {
+      method: 'PATCH',
+      headers: supabaseHeaders({ Prefer: 'return=minimal' }),
+      body: JSON.stringify({ profile, updated_at: new Date().toISOString() })
+    });
+    if (!r.ok) throw supabaseError('update', r.status, await r.text());
+    return;
+  }
+  const accounts = loadLocalAccounts();
+  if (!accounts[username]) {
+    const e = new Error('账号不存在'); e.code = 'NOT_FOUND'; throw e;
+  }
+  accounts[username].profile = profile;
+  accounts[username].updated_at = new Date().toISOString();
+  saveLocalAccounts();
+}
+function normalizeUsername(raw) {
+  return String(raw || '').trim().toLowerCase();
+}
+function validUsername(u) {
+  return /^[a-z0-9_\u4e00-\u9fa5]{3,16}$/.test(u);
+}
+function hashPassword(password, salt) {
+  const s = salt || crypto.randomBytes(16).toString('hex');
+  return { salt: s, hash: crypto.scryptSync(password, s, 32).toString('hex') };
+}
+function verifyPassword(password, salt, hashHex) {
+  try {
+    const actual = crypto.scryptSync(password, String(salt || ''), 32);
+    const expected = Buffer.from(String(hashHex || ''), 'hex');
+    return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+  } catch (e) {
+    return false;
+  }
+}
+function signAccountToken(username) {
+  const payload = Buffer.from(JSON.stringify({ u: username, e: Date.now() + 30 * 86400000 })).toString('base64url');
+  const sig = crypto.createHmac('sha256', ACCOUNT_SECRET).update(payload).digest('base64url');
+  return payload + '.' + sig;
+}
+function verifyAccountToken(token) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const expected = crypto.createHmac('sha256', ACCOUNT_SECRET).update(parts[0]).digest('base64url');
+  const a = Buffer.from(parts[1]);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    if (!data || typeof data.u !== 'string' || !(Number(data.e) > Date.now())) return null;
+    return data.u;
+  } catch (e) {
+    return null;
+  }
+}
+function accountAuthUser(req) {
+  const h = String(req.headers.authorization || '');
+  const m = /^Bearer\s+(.+)$/i.exec(h);
+  return m ? verifyAccountToken(m[1].trim()) : null;
+}
+const CLOUD_PROFILE_KEYS = ['coins', 'xp', 'level', 'weaponUpgrades', 'achievements', 'daily', 'totals'];
+function sanitizeCloudProfile(raw) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const out = {};
+  if (Number.isFinite(Number(src.coins))) out.coins = Math.max(0, Math.min(999999999, Math.floor(Number(src.coins))));
+  if (Number.isFinite(Number(src.xp))) out.xp = Math.max(0, Math.min(999999999, Math.floor(Number(src.xp))));
+  if (Number.isFinite(Number(src.level))) out.level = Math.max(1, Math.min(9999, Math.floor(Number(src.level))));
+  for (const key of ['weaponUpgrades', 'achievements', 'daily', 'totals']) {
+    if (src[key] && typeof src[key] === 'object' && !Array.isArray(src[key])) out[key] = src[key];
+  }
+  if (Buffer.byteLength(JSON.stringify(out)) > 32 * 1024) {
+    const e = new Error('profile too large'); e.status = 413; e.publicMessage = '云存档数据过大'; throw e;
+  }
+  return out;
+}
+function readJsonBody(req, limit = 64 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    let failed = false;
+    req.on('data', chunk => {
+      if (failed) return;
+      size += chunk.length;
+      if (size > limit) {
+        failed = true;
+        const e = new Error('body too large'); e.status = 413; e.publicMessage = '请求数据过大';
+        reject(e);
+        try { req.destroy(); } catch (err) { /* ignore */ }
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (failed) return;
+      try {
+        const text = Buffer.concat(chunks).toString('utf8') || '{}';
+        const data = JSON.parse(text);
+        resolve(data && typeof data === 'object' ? data : {});
+      } catch (e) {
+        const err = new Error('invalid json'); err.status = 400; err.publicMessage = '请求格式错误';
+        reject(err);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+async function handleApi(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  const pathname = url.pathname;
+  const reply = (status, obj) => { if (!res.headersSent) sendJson(res, obj, status); };
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS'
+    });
+    res.end();
+    return;
+  }
+  try {
+    if (req.method === 'GET' && pathname === '/api/account/config') {
+      reply(200, {
+        enabled: ACCOUNTS_ENABLED,
+        storage: SUPABASE_READY ? 'supabase' : (ACCOUNTS_ENABLED ? 'file' : 'none'),
+        hint: ACCOUNTS_ENABLED ? '' : '云存档尚未配置：请在 Render 设置 SUPABASE_URL 和 SUPABASE_SERVICE_ROLE_KEY'
+      });
+      return;
+    }
+    if (!ACCOUNTS_ENABLED) {
+      reply(503, { error: '云存档尚未配置：请在 Render 设置 SUPABASE_URL 和 SUPABASE_SERVICE_ROLE_KEY' });
+      return;
+    }
+    if (req.method === 'POST' && pathname === '/api/account/register') {
+      const body = await readJsonBody(req);
+      const username = normalizeUsername(body.username);
+      const password = String(body.password || '');
+      if (!validUsername(username)) {
+        reply(400, { error: '账号需为 3–16 位字母、数字、下划线或中文' });
+        return;
+      }
+      if (password.length < 6 || password.length > 64) {
+        reply(400, { error: '密码需为 6–64 位' });
+        return;
+      }
+      const profile = sanitizeCloudProfile(body.profile);
+      const existing = await accountGet(username);
+      if (existing) { reply(409, { error: '账号已存在，请直接登录' }); return; }
+      const pw = hashPassword(password);
+      try {
+        await accountCreate({ username, password_salt: pw.salt, password_hash: pw.hash, profile });
+      } catch (e) {
+        if (e.code === 'EXISTS') { reply(409, { error: '账号已存在，请直接登录' }); return; }
+        throw e;
+      }
+      reply(200, { ok: true, token: signAccountToken(username), username, profile });
+      return;
+    }
+    if (req.method === 'POST' && pathname === '/api/account/login') {
+      const body = await readJsonBody(req);
+      const username = normalizeUsername(body.username);
+      const password = String(body.password || '');
+      if (!validUsername(username) || !password) {
+        reply(400, { error: '请输入账号和密码' });
+        return;
+      }
+      const account = await accountGet(username);
+      if (!account || !verifyPassword(password, account.password_salt, account.password_hash)) {
+        reply(401, { error: '账号或密码错误' });
+        return;
+      }
+      reply(200, { ok: true, token: signAccountToken(username), username, profile: sanitizeCloudProfile(account.profile) });
+      return;
+    }
+    if (req.method === 'GET' && pathname === '/api/account/profile') {
+      const username = accountAuthUser(req);
+      if (!username) { reply(401, { error: '登录已失效，请重新登录' }); return; }
+      const account = await accountGet(username);
+      if (!account) { reply(404, { error: '账号不存在' }); return; }
+      reply(200, { ok: true, username, profile: sanitizeCloudProfile(account.profile) });
+      return;
+    }
+    if (req.method === 'PUT' && pathname === '/api/account/profile') {
+      const username = accountAuthUser(req);
+      if (!username) { reply(401, { error: '登录已失效，请重新登录' }); return; }
+      const body = await readJsonBody(req);
+      const profile = sanitizeCloudProfile(body.profile);
+      try {
+        await accountUpdateProfile(username, profile);
+      } catch (e) {
+        if (e.code === 'NOT_FOUND') { reply(404, { error: '账号不存在' }); return; }
+        throw e;
+      }
+      reply(200, { ok: true, username, profile, updatedAt: new Date().toISOString() });
+      return;
+    }
+    if (req.method === 'POST' && pathname === '/api/account/logout') {
+      reply(200, { ok: true });
+      return;
+    }
+    reply(404, { error: '接口不存在' });
+  } catch (e) {
+    console.warn('[account] ' + (e && e.message ? e.message : e));
+    reply(e && e.status ? e.status : 500, { error: (e && e.publicMessage) || '云存档服务暂时不可用，请稍后重试' });
+  }
+}
+
 function handleRequest(req, res) {
   const isTls = !!(req.socket && req.socket.encrypted);
   // 有 HTTPS 证书时，HTTP 端口只负责 301 跳转到 HTTPS（所有连接统一走带陀螺仪的地址）
@@ -172,6 +467,10 @@ function handleRequest(req, res) {
     const target = 'https://' + host + ':' + HTTPS_PORT + (req.url || '/');
     res.writeHead(301, { Location: target, 'Cache-Control': 'no-store' });
     res.end('Redirecting to ' + target);
+    return;
+  }
+  if (req.url && req.url.startsWith('/api/')) {
+    handleApi(req, res);
     return;
   }
   if (req.url && req.url.startsWith('/lan/info')) {
@@ -402,6 +701,7 @@ if (tlsCredentials) {
 
 server.listen(PORT, HOST, () => {
   console.log('SECTOR ZERO server');
+  console.log('Accounts: ' + (SUPABASE_READY ? 'Supabase cloud' : (ACCOUNTS_ENABLED ? 'local file ' + ACCOUNTS_FILE : 'disabled (Render free filesystem is ephemeral; set SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)')));
   if (IS_RENDER) {
     console.log('Public: ' + (PUBLIC_URL || ('https://' + (process.env.RENDER_EXTERNAL_HOSTNAME || '<service>.onrender.com'))));
     console.log('Listening on ' + HOST + ':' + PORT + ' (HTTP only; Render terminates TLS, WebSocket endpoint: /lan)');
