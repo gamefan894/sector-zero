@@ -821,6 +821,16 @@ body:not(.in-game) #downOverlay { display: none !important; }
   border-radius:999px;padding:3px 7px;
 }
 .start-loadout .menu-btn{margin-top:auto;padding:7px 10px;font-size:11px;}
+.pre-weapons{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+.pre-weapons:last-child{margin-bottom:0;}
+.pre-weapon{
+  appearance:none;font-family:inherit;cursor:pointer;padding:7px 10px;border-radius:9px;
+  border:1px solid rgba(229,184,118,.24);background:rgba(30,27,19,.55);color:#d8c9ad;
+  font-size:11px;letter-spacing:.5px;transition:all .15s ease;
+}
+.pre-weapon:hover{border-color:rgba(229,184,118,.5);}
+.pre-weapon.active{border-color:#dea550;background:rgba(52,47,33,.75);color:#ffe2ad;box-shadow:0 0 14px rgba(222,165,80,.22);}
+.pre-weapon:active{transform:scale(.97);}
 
 /* ---------- 军械库：枪械分类标签 ---------- */
 .armory-cats{
@@ -1544,6 +1554,168 @@ body.left-handed #weaponSecondaryBtn{right:auto;left:calc(82px + env(safe-area-i
   .set-tabs{gap:4px;margin:0 0 6px;}
   .set-tab{padding:4px 8px;font-size:10px;letter-spacing:.5px;}
 }
+
+/* ---------- v58：作战部署视觉卡片 / PvP HUD / 联机模式横幅 ---------- */
+[data-optgroup].hide,.map-card.hide,.option-chip.hide{display:none!important;}
+.deploy-v2{width:min(960px,95vw);display:flex;flex-direction:column;gap:10px;}
+.mode-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.mode-card{
+  position:relative;isolation:isolate;appearance:none;font-family:inherit;cursor:pointer;
+  display:flex;align-items:flex-end;min-height:104px;padding:0;overflow:hidden;text-align:left;
+  border:1px solid rgba(230,188,125,.28);border-radius:16px;background:#12110c;color:#e5e1d7;
+  box-shadow:0 8px 20px rgba(0,0,0,.25);transition:border-color .16s,box-shadow .16s,transform .1s;
+}
+.mode-card:active{transform:scale(.985);}
+.mode-card::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.04) 20%,rgba(8,8,6,.86) 100%);}
+.mc-art{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;opacity:.78;transition:opacity .16s,transform .25s;}
+.mc-art-survival{background-image:url('./art-mode-survival.svg');}
+.mc-art-bossrush{background-image:url('./art-mode-boss.svg');}
+.mc-art-pvp{background-image:url('./art-mode-pvp.svg');}
+.mode-card.active{border-color:#dea550;box-shadow:0 0 26px rgba(222,165,80,.3),inset 0 0 0 1px rgba(230,188,125,.35);}
+.mode-card.active .mc-art{opacity:1;transform:scale(1.03);}
+.mode-card.pvp.active{border-color:#ff7b6a;box-shadow:0 0 26px rgba(255,85,65,.28),inset 0 0 0 1px rgba(255,140,120,.3);}
+.mc-text{position:relative;z-index:2;display:flex;flex-direction:column;gap:3px;padding:10px 12px;}
+.mc-text b{font-size:14px;letter-spacing:1px;color:#f0e6d2;text-shadow:0 1px 6px rgba(0,0,0,.8);}
+.mc-text small{font-size:10px;letter-spacing:.5px;color:#f0c991;text-shadow:0 1px 5px rgba(0,0,0,.85);}
+.mc-tag{position:absolute;z-index:2;right:9px;top:8px;padding:2px 7px;border-radius:999px;
+  background:rgba(10,10,8,.7);border:1px solid rgba(230,188,125,.45);color:#e4c086;font-size:8px;letter-spacing:1px;}
+.mc-tag.hot{background:rgba(70,15,10,.82);border-color:rgba(255,120,100,.55);color:#ffb0a0;}
+.deploy-v2-body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:12px;align-items:stretch;}
+.dv-panel{background:rgba(24,21,15,.62);border:1px solid rgba(227,180,110,.22);border-radius:16px;
+  padding:11px 14px;display:flex;flex-direction:column;gap:8px;min-width:0;}
+.dv-group{display:flex;align-items:flex-start;gap:8px;}
+.dv-label{width:36px;flex:0 0 auto;font-size:10px;letter-spacing:1px;color:#e1ad60;padding-top:4px;}
+.dv-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.theme-chip{display:inline-flex;align-items:center;gap:5px;}
+.theme-chip i{display:inline-block;width:12px;height:12px;border-radius:50%;flex:0 0 auto;}
+.theme-chip .tc-day{background:radial-gradient(circle at 40% 38%,#fff0bd,#e3a242);box-shadow:0 0 8px rgba(255,201,95,.65);}
+.theme-chip .tc-night{background:#dfe6ff;box-shadow:inset -4px 0 0 #1b2230,0 0 7px rgba(180,200,255,.45);}
+.map-cards{display:flex;flex-wrap:wrap;gap:7px;flex:1;min-width:0;}
+.map-card{position:relative;appearance:none;font-family:inherit;cursor:pointer;padding:0;overflow:hidden;text-align:left;
+  flex:1 1 132px;max-width:220px;min-width:0;
+  border:1px solid rgba(230,188,125,.25);border-radius:11px;background:rgba(15,15,12,.72);
+  color:#e5e1d7;transition:border-color .15s,box-shadow .15s,transform .1s;}
+.map-card:active{transform:scale(.98);}
+.map-card.active{border-color:#dea550;box-shadow:0 0 16px rgba(222,165,80,.28);}
+.map-prev{display:block;aspect-ratio:16/9;background:#11150f;overflow:hidden;}
+.map-prev svg{display:block;width:100%;height:100%;}
+.map-tag{position:absolute;left:5px;top:5px;z-index:2;padding:1px 5px;border-radius:999px;
+  background:rgba(12,12,10,.78);border:1px solid rgba(255,125,95,.5);color:#ffb3a2;font-size:7px;letter-spacing:.5px;}
+.map-tag.hot{background:rgba(70,16,10,.85);border-color:rgba(255,125,95,.75);color:#ffd0c4;}
+.map-info{display:block;padding:4px 6px 5px;}
+.map-info b{display:block;font-size:10px;letter-spacing:.5px;color:#e5e1d7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.map-info small{display:block;font-size:8px;line-height:1.25;color:#d0a66c;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dv-hint{font-size:10px;line-height:1.5;color:#d8bf90;border-left:2px solid #dea550;padding-left:8px;min-height:15px;}
+.start-loadout .sl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.start-loadout .sl-pvp{font-size:9px;letter-spacing:1px;padding:2px 7px;border-radius:999px;background:rgba(70,18,12,.7);border:1px solid rgba(255,120,100,.45);color:#ffb5a5;}
+.start-loadout .sl-pvp.pve{background:rgba(40,38,24,.7);border-color:rgba(222,165,80,.35);color:#e4c086;}
+#pvpHud{position:fixed;left:calc(16px + env(safe-area-inset-left));top:64px;z-index:12;width:min(210px,42vw);pointer-events:none;}
+#pvpHud.hide{display:none;}
+.pvp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;
+  border-radius:8px 8px 0 0;background:rgba(38,22,16,.82);border:1px solid rgba(255,125,95,.4);border-bottom:none;
+  font-size:9px;letter-spacing:1px;color:#ffb493;text-shadow:0 1px 4px rgba(0,0,0,.6);}
+.pvp-head b{font-size:10px;color:#ffd7ad;}
+.pvp-list{display:flex;flex-direction:column;border:1px solid rgba(255,125,95,.3);border-radius:0 0 8px 8px;
+  background:rgba(18,15,12,.72);overflow:hidden;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);}
+.pvp-row{display:flex;align-items:center;gap:6px;padding:4px 8px;font-size:10px;letter-spacing:.3px;
+  color:#ead9c4;border-top:1px solid rgba(255,255,255,.06);text-shadow:0 1px 4px rgba(0,0,0,.6);}
+.pvp-row:first-child{border-top:none;}
+.pvp-row.self{background:rgba(222,165,80,.14);color:#ffe2ad;}
+.pvp-row.down{opacity:.42;}
+.pvp-rank{width:9px;flex:0 0 auto;font-size:8px;color:#b99a6b;}
+.pvp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pvp-name em{font-style:normal;font-size:8px;color:#e4b672;margin-left:4px;}
+.pvp-kills{font-size:12px;color:#ffcf87;font-variant-numeric:tabular-nums;}
+body.pvp-mode #hudStats{display:none!important;}
+body.pvp-mode #teamHud{display:none!important;}
+body.pvp-mode #grenadeBtn{display:none!important;}
+.lan-mode-banner{display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding:6px 9px;
+  border:1px solid rgba(230,188,125,.28);border-radius:12px;background:rgba(18,17,12,.7);overflow:hidden;}
+.lmb-art{width:104px;height:52px;flex:0 0 auto;border-radius:8px;background-size:cover;background-position:center;border:1px solid rgba(255,255,255,.08);}
+#lanModeBanner[data-mode="survival"] .lmb-art{background-image:url('./art-mode-survival.svg');}
+#lanModeBanner[data-mode="bossrush"] .lmb-art{background-image:url('./art-mode-boss.svg');}
+#lanModeBanner[data-mode="pvp"] .lmb-art{background-image:url('./art-mode-pvp.svg');}
+.lmb-text{text-align:left;min-width:0;}
+.lmb-text b{display:block;font-size:13px;letter-spacing:1px;color:#f0e4cf;}
+.lmb-text small{display:block;font-size:9px;letter-spacing:.5px;color:#e1ad60;margin-top:2px;line-height:1.35;}
+.option-chip.pvp-chip{border-color:rgba(255,125,100,.42);color:#ffc0b1;}
+.option-chip.pvp-chip.active{border-color:#ff7b6a;background:rgba(70,24,16,.6);box-shadow:0 0 16px rgba(255,85,65,.22);}
+@media (max-width: 720px), (orientation: portrait){
+  .deploy-v2-body{grid-template-columns:1fr;}
+  .mode-cards{grid-template-columns:1fr;}
+  .mode-card{min-height:78px;}
+  .mc-art{background-position:center 38%;}
+  .map-card{flex:1 1 98px;max-width:none;}
+}
+@media (orientation: landscape) and (max-height: 560px){
+  .deploy-v2{gap:6px;width:min(960px,96vw);}
+  .mode-cards{gap:6px;}
+  .mode-card{min-height:60px;border-radius:11px;}
+  .mc-text{padding:6px 9px;gap:1px;}
+  .mc-text b{font-size:11px;}
+  .mc-text small{font-size:8px;}
+  .mc-tag{top:5px;right:6px;padding:1px 5px;font-size:7px;}
+  .deploy-v2-body{gap:8px;}
+  .dv-panel{padding:7px 9px;gap:5px;border-radius:12px;}
+  .dv-label{width:30px;font-size:9px;padding-top:2px;}
+  .dv-chips{gap:4px;}
+  .dv-panel .option-chip{padding:3px 8px;font-size:9px;}
+  .map-cards{gap:5px;}
+  .map-info{padding:3px 5px 4px;}
+  .map-info b{font-size:9px;}
+  .map-info small{display:none;}
+  .dv-hint{font-size:8px;line-height:1.3;min-height:0;}
+  .start-loadout{padding:7px 9px;border-radius:12px;gap:3px;}
+  .start-loadout .sl-label{font-size:8px;}
+  .start-loadout .sl-name{font-size:14px;}
+  .start-loadout .sl-desc{font-size:8px;}
+  .start-loadout .sl-tags{gap:2px;}
+  .start-loadout .sl-tags span{font-size:7px;padding:1px 4px;}
+  .start-loadout .menu-btn{padding:4px 6px;font-size:9px;}
+  .pre-weapons{gap:3px;margin-bottom:4px;}
+  .pre-weapon{padding:3px 6px;font-size:9px;border-radius:7px;}
+  #lanPanel .modal-card{padding:12px 14px;}
+  .lan-mode-banner{padding:4px 7px;margin:3px 0 5px;}
+  .lmb-art{width:82px;height:40px;}
+  .lmb-text b{font-size:11px;}
+  .lmb-text small{font-size:8px;}
+}
+
+
+/* ---------- v59：账号 / 云存档 ---------- */
+.account-card{width:min(500px,92vw);max-height:92vh;overflow-y:auto;}
+.account-hero{height:82px;margin-bottom:10px;border-radius:14px;border:1px solid rgba(230,188,125,.24);
+  background:url('./art-cloud.svg') center/cover no-repeat;box-shadow:inset 0 0 24px rgba(0,0,0,.25);}
+.account-status{font-size:11px;line-height:1.5;letter-spacing:.5px;color:#e4c086;margin:6px 0 10px;}
+.account-form,.account-logged{display:flex;flex-direction:column;gap:8px;}
+.account-form.hide,.account-logged.hide{display:none!important;}
+.account-field{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 10px;border-radius:10px;
+  background:rgba(30,27,19,.62);border:1px solid rgba(227,180,110,.22);}
+.account-field span{width:34px;flex:0 0 auto;font-size:11px;letter-spacing:1px;color:#e1ad60;}
+.account-field input{flex:1;min-width:0;padding:4px 0;border:none;outline:none;background:transparent;
+  color:#e5e1d7;font-size:13px;font-family:inherit;}
+.account-field input::placeholder{color:#8b8068;font-size:10px;}
+.account-actions{display:flex;flex-direction:column;gap:8px;}
+.account-logged .account-user{font-size:13px;letter-spacing:1px;color:#e5d7c0;margin-bottom:2px;}
+.account-user b{color:#ffd28b;}
+.account-msg{min-height:17px;margin:8px 0 4px;font-size:11px;line-height:1.45;letter-spacing:.3px;color:#c9b384;}
+.account-msg.ok{color:#a7d28b;}
+.account-msg.err{color:#ff7d70;}
+.account-msg.warn{color:#e8b86a;}
+.account-note{font-size:9px;line-height:1.55;color:#9f9276;margin-bottom:10px;text-align:left;}
+#menuCloudTag{color:#9fd8e8;font-size:11px;}
+@media (orientation: landscape) and (max-height: 560px){
+  .account-card{padding:10px 16px;}
+  .account-hero{height:52px;margin-bottom:5px;}
+  .account-status{font-size:9px;margin:2px 0 5px;}
+  .account-form,.account-logged{gap:5px;}
+  .account-field{padding:3px 8px;}
+  .account-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+  .account-note{font-size:8px;margin-bottom:6px;}
+  .account-msg{margin:4px 0 2px;font-size:9px;}
+}
+
 </style>
 </head>
 <body>
@@ -1573,6 +1745,10 @@ body.left-handed #weaponSecondaryBtn{right:auto;left:calc(82px + env(safe-area-i
     <button id="pauseBtn" aria-label="暂停" title="暂停"><span class="ctrl-asset pause-asset" style="--icon:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTIwLjE2IDQ1QTIwLjE2MiAyMC4xNjIgMCAwIDAgMTAwIDY1LjE2djM4MS42OEEyMC4xNjIgMjAuMTYyIDAgMCAwIDEyMC4xNiA0NjdoNjUuNjhBMjAuMTYyIDIwLjE2MiAwIDAgMCAyMDYgNDQ2Ljg0VjY1LjE2QTIwLjE2MiAyMC4xNjIgMCAwIDAgMTg1Ljg0IDQ1aC02NS42OHptMjA2IDBBMjAuMTYyIDIwLjE2MiAwIDAgMCAzMDYgNjUuMTZ2MzgxLjY4QTIwLjE2MiAyMC4xNjIgMCAwIDAgMzI2LjE2IDQ2N2g2NS42OEEyMC4xNjIgMjAuMTYyIDAgMCAwIDQxMiA0NDYuODRWNjUuMTZBMjAuMTYyIDIwLjE2MiAwIDAgMCAzOTEuODQgNDVoLTY1LjY4eiIvPjwvc3ZnPg==')"></span></button>
   </div>
   <div id="teamHud" class="hide"></div>
+  <div id="pvpHud" class="hide">
+    <div class="pvp-head"><span>小队死斗</span><b id="pvpTarget">15 杀</b></div>
+    <div id="pvpList" class="pvp-list"></div>
+  </div>
   <div id="bossBar">
     <div class="boss-head"><span id="bossName">首领</span><span id="bossHpText"></span></div>
     <div class="boss-track"><div id="bossFill"></div></div>
@@ -1770,7 +1946,7 @@ body.left-handed #weaponSecondaryBtn{right:auto;left:calc(82px + env(safe-area-i
     <button type="button" id="exportCfgBtn">导出设置 / 布局</button>
     <button type="button" id="importCfgBtn">导入设置 / 布局</button>
   </div>
-    <div class="set-note" style="opacity:.55;font-size:10px;margin-top:6px;">版本 v57 · Render 公网联机 / 同源连接 / 冷启动适配</div>
+    <div class="set-note" style="opacity:.55;font-size:10px;margin-top:6px;">版本 v59 · PVP 联机入口 / 快捷配装 / 账号云存档</div>
   </div>
   <button id="setClose" class="set-close">完 成</button>
 </div>
@@ -1804,8 +1980,8 @@ body.left-handed #weaponSecondaryBtn{right:auto;left:calc(82px + env(safe-area-i
 <div id="overlay">
   <div id="brandTag">SECTOR ZERO // TACTICAL OPERATION TERMINAL</div>
   <div id="title">零号防线</div>
-  <div id="subtitle">近未来废土 · 波次防线 · 小队联机</div>
-  <div id="menuMeta">最高分 <b id="menuBest">0</b><span class="menu-sep">·</span>当前主武器 <b id="menuWeapon">AK-47</b></div>
+  <div id="subtitle">近未来废土 · 防线生存 · 小队死斗</div>
+  <div id="menuMeta">最高分 <b id="menuBest">0</b><span class="menu-sep">·</span>当前主武器 <b id="menuWeapon">AK-47</b><span class="menu-sep">·</span>云存档 <b id="menuCloudTag">未登录</b></div>
   <div id="menuProfile" class="profile-panel">
     <span>Lv.<b id="menuLevel">1</b></span>
     <span>金币 <b id="menuCoins">0</b></span>
@@ -1816,6 +1992,7 @@ body.left-handed #weaponSecondaryBtn{right:auto;left:calc(82px + env(safe-area-i
     <button id="menuStartBtn" class="menu-btn primary">作 战 部 署</button>
     <button id="menuLoadoutBtn" class="menu-btn">军 械 库 / 装 备</button>
     <button id="menuLanBtn" class="menu-btn">小 队 联 机</button>
+    <button id="menuAccountBtn" class="menu-btn">账 号 / 云 存 档</button>
     <button id="menuTasksBtn" class="menu-btn">行 动 档 案</button>
     <button id="settingsBtn" class="menu-btn">系 统 设 置</button>
     <button id="menuHelpBtn" class="menu-btn">战 术 手 册</button>
@@ -1825,12 +2002,11 @@ body.left-handed #weaponSecondaryBtn{right:auto;left:calc(82px + env(safe-area-i
 </div>
 
 <!-- 出击准备 -->
-<!-- 出击准备（只负责玩法/难度/场景/地图） -->
 <div id="startScreen" class="panel-screen hide">
   <div class="screen-head">
     <button id="startBackBtn" class="ghost-btn">← 返回</button>
     <div class="screen-title">作 战 部 署</div>
-    <div class="screen-sub">选择作战模式 · 难度 · 环境 · 战场</div>
+    <div class="screen-sub">选择玩法 · 战场</div>
   </div>
   <div class="profile-panel deploy-profile">
     <span>Lv.<b id="startLevel">1</b></span>
@@ -1838,30 +2014,48 @@ body.left-handed #weaponSecondaryBtn{right:auto;left:calc(82px + env(safe-area-i
     <span>XP <b id="startXpText">0 / 200</b></span>
     <div class="xp-track"><div id="startXpFill" style="width:0%"></div></div>
   </div>
-  <div class="start-body">
-    <div class="start-options">
-      <div class="option-group">
-        <span class="option-label">玩法</span>
-        <button class="option-chip" data-playmode="survival">防线生存</button>
-        <button class="option-chip" data-playmode="bossrush">首领连战</button>
-      </div>
-      <div class="option-group">
-        <span class="option-label">难度</span>
-        <button class="option-chip" data-mode="standard">标准</button>
-        <button class="option-chip" data-mode="hardcore">硬核</button>
-      </div>
-      <div class="option-group">
-        <span class="option-label">场景</span>
-        <button class="option-chip" data-theme="day">白昼</button>
-        <button class="option-chip" data-theme="night">夜幕</button>
-      </div>
-      <div class="option-group">
-        <span class="option-label">地图</span>
-        <button class="option-chip" data-map="training">废弃训练场</button>
-        <button class="option-chip" data-map="dust">沙城废墟</button>
-      </div>
+  <div class="deploy-v2">
+    <div id="modeCards" class="mode-cards">
+      <button type="button" class="mode-card" data-playmode="survival">
+        <span class="mc-art mc-art-survival"></span>
+        <span class="mc-text"><b>防线生存</b><small>无限波次 · 守住防线</small></span>
+        <span class="mc-tag">PVE</span>
+      </button>
+      <button type="button" class="mode-card" data-playmode="bossrush">
+        <span class="mc-art mc-art-bossrush"></span>
+        <span class="mc-text"><b>首领连战</b><small>三连首领 · 硬碰硬</small></span>
+        <span class="mc-tag">PVE</span>
+      </button>
     </div>
-    <div id="startLoadout" class="start-loadout"></div>
+    <div class="deploy-v2-body">
+      <div class="dv-panel">
+        <div class="dv-group" data-optgroup="difficulty">
+          <span class="dv-label">难度</span>
+          <div class="dv-chips">
+            <button type="button" class="option-chip" data-mode="standard">标准</button>
+            <button type="button" class="option-chip" data-mode="hardcore">硬核</button>
+          </div>
+        </div>
+        <div class="dv-group" data-optgroup="theme">
+          <span class="dv-label">环境</span>
+          <div class="dv-chips">
+            <button type="button" class="option-chip theme-chip" data-theme="day"><i class="tc-day"></i>白昼</button>
+            <button type="button" class="option-chip theme-chip" data-theme="night"><i class="tc-night"></i>夜幕</button>
+          </div>
+        </div>
+        <div class="dv-group">
+          <span class="dv-label">战场</span>
+          <div id="deployMapCards" class="map-cards">
+            <button type="button" class="map-card" data-map="training">
+              <span class="map-prev" data-map-prev="training"></span>
+              <span class="map-info"><b>废弃训练场</b><small>开阔对称 · 练枪</small></span>
+            </button>
+          </div>
+        </div>
+        <div id="modeHint" class="dv-hint"></div>
+      </div>
+      <div id="startLoadout" class="start-loadout"></div>
+    </div>
   </div>
   <div class="deploy-footer">
     <button id="deployStartBtn" class="menu-btn primary">进 入 战 区</button>
@@ -1939,6 +2133,34 @@ body.left-handed #weaponSecondaryBtn{right:auto;left:calc(82px + env(safe-area-i
   </div>
 </div>
 
+<!-- 账号 / 云存档 -->
+<div id="accountScreen" class="panel-screen hide">
+  <div class="modal-card account-card">
+    <div class="account-hero"></div>
+    <div class="screen-title">账 号 / 云 存 档</div>
+    <div id="accountStatus" class="account-status">登录后可在不同设备继承账号上的金币和等级</div>
+    <div id="accountForm" class="account-form">
+      <label class="account-field"><span>账号</span><input id="accountUser" type="text" maxlength="16" autocomplete="username" placeholder="3–16 位字母 / 数字 / 下划线 / 中文"></label>
+      <label class="account-field"><span>密码</span><input id="accountPass" type="password" maxlength="64" autocomplete="current-password" placeholder="至少 6 位"></label>
+      <div class="account-actions">
+        <button id="accountLoginBtn" class="menu-btn primary">登录并继承云存档</button>
+        <button id="accountRegisterBtn" class="menu-btn">注册并上传当前进度</button>
+      </div>
+    </div>
+    <div id="accountLogged" class="account-logged hide">
+      <div class="account-user">已登录 <b id="accountName"></b></div>
+      <div class="account-actions">
+        <button id="accountSyncBtn" class="menu-btn primary">立即同步到云端</button>
+        <button id="accountPullBtn" class="menu-btn">从云端刷新进度</button>
+        <button id="accountLogoutBtn" class="menu-btn">退出登录</button>
+      </div>
+    </div>
+    <div id="accountMsg" class="account-msg"></div>
+    <div class="account-note">登录后以云端进度为准，金币、等级、武器强化、任务与成就都会保存；对局中仍会即时写入本机，并自动同步到云端。</div>
+    <button id="accountCloseBtn" class="menu-btn">返 回</button>
+  </div>
+</div>
+
 <!-- 局域网联机 -->
 <div id="lanPanel" class="panel-screen hide">
   <div class="modal-card lan-card">
@@ -1953,14 +2175,19 @@ body.left-handed #weaponSecondaryBtn{right:auto;left:calc(82px + env(safe-area-i
       <label for="lanName">昵称</label>
       <input id="lanName" type="text" value="玩家" maxlength="16" autocomplete="off">
     </div>
+    <div id="lanModeBanner" class="lan-mode-banner">
+      <span class="lmb-art"></span>
+      <div class="lmb-text"><b id="lanModeName">防线生存</b><small id="lanModeDesc">无限波次 · 守住防线</small></div>
+    </div>
     <div class="lan-options-title">房间设置（创建房间 / 开局时生效）</div>
     <div id="lanOptions" class="lan-options">
       <div class="option-group">
         <span class="option-label">玩法</span>
         <button type="button" class="option-chip" data-playmode="survival">防线生存</button>
         <button type="button" class="option-chip" data-playmode="bossrush">首领连战</button>
+        <button type="button" class="option-chip pvp-chip" data-playmode="pvp">小队死斗</button>
       </div>
-      <div class="option-group">
+      <div class="option-group" data-optgroup="difficulty">
         <span class="option-label">难度</span>
         <button type="button" class="option-chip" data-mode="standard">标准</button>
         <button type="button" class="option-chip" data-mode="hardcore">硬核</button>
@@ -1974,6 +2201,7 @@ body.left-handed #weaponSecondaryBtn{right:auto;left:calc(82px + env(safe-area-i
         <span class="option-label">地图</span>
         <button type="button" class="option-chip" data-map="training">废弃训练场</button>
         <button type="button" class="option-chip" data-map="dust">沙城废墟</button>
+        <button type="button" class="option-chip" data-map="pvp_facility">铁幕工厂</button>
       </div>
     </div>
     <div class="lan-actions">
@@ -2138,7 +2366,7 @@ let allyAssetsReady = false;
    ========================================================= */
 function initPWA() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js?v=57', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=59', { updateViaCache: 'none' })
       .then(reg => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {
@@ -2505,9 +2733,12 @@ const MODE_DEFS = {
 };
 const PLAY_MODES = {
   survival: { name: '防线生存', desc: '无限波次 · 守住防线' },
-  bossrush: { name: '首领连战', desc: '连续击败 3 个首领' }
+  bossrush: { name: '首领连战', desc: '连续击败 3 个首领' },
+  pvp: { name: '小队死斗', desc: '2–4 人 · 先到 15 杀获胜', pvp: true }
 };
 const BOSS_RUSH_ROUNDS = 3;
+const PVP_TARGET_KILLS = 15;
+const PVP_MAX_HP = 100;
 
 const THEME_DEFS = {
   day: { name: '白昼废土', short: '白昼' },
@@ -2578,13 +2809,23 @@ try {
     if (!MODE_DEFS[profile.mode]) profile.mode = 'standard';
     if (!PLAY_MODES[profile.playMode]) profile.playMode = 'survival';
     if (!THEME_DEFS[profile.theme]) profile.theme = 'day';
-    if (profile.map !== 'training' && profile.map !== 'dust') profile.map = 'training';
+    if (!['training', 'dust', 'pvp_facility'].includes(profile.map)) profile.map = 'training';
   }
 } catch (e) { /* 忽略 */ }
 
 function saveProfile() {
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (e) { /* 忽略 */ }
+  scheduleCloudSave();
 }
+
+/* ---------- 账号 / 云存档（客户端） ---------- */
+const CLOUD_SESSION_KEY = 'neon_cloud_session';
+let cloudSession = { token: '', username: '', lastSync: 0 };
+let cloudConfig = { enabled: true, storage: 'unknown', hint: '' };
+let cloudSaveTimer = 0;
+let cloudApplying = false;
+let cloudSyncing = false;
+let cloudBusy = false;
 
 function ensureDailyProfile() {
   const today = localDateKey();
@@ -2598,6 +2839,320 @@ function ensureDailyProfile() {
   }
 }
 ensureDailyProfile();
+
+function cloudProfilePayload() {
+  return {
+    coins: profile.coins,
+    xp: profile.xp,
+    level: profile.level,
+    weaponUpgrades: profile.weaponUpgrades,
+    achievements: profile.achievements,
+    daily: profile.daily,
+    totals: profile.totals
+  };
+}
+function applyCloudProgress(remote) {
+  if (!remote || typeof remote !== 'object' || Array.isArray(remote)) return false;
+  const keys = ['coins', 'xp', 'level', 'weaponUpgrades', 'achievements', 'daily', 'totals'];
+  if (!keys.some(k => Object.prototype.hasOwnProperty.call(remote, k))) return false;
+  if (Number.isFinite(Number(remote.coins))) profile.coins = Math.max(0, Math.floor(Number(remote.coins)));
+  if (Number.isFinite(Number(remote.xp))) profile.xp = Math.max(0, Number(remote.xp));
+  if (Number.isFinite(Number(remote.level))) profile.level = Math.max(1, Math.floor(Number(remote.level)));
+  if (remote.weaponUpgrades && typeof remote.weaponUpgrades === 'object') profile.weaponUpgrades = remote.weaponUpgrades;
+  if (remote.achievements && typeof remote.achievements === 'object') profile.achievements = remote.achievements;
+  if (remote.totals && typeof remote.totals === 'object') {
+    profile.totals = { ...DEFAULT_PROFILE.totals, ...remote.totals };
+  }
+  if (remote.daily && typeof remote.daily === 'object') {
+    profile.daily = {
+      ...DEFAULT_PROFILE.daily,
+      ...remote.daily,
+      progress: { ...DEFAULT_PROFILE.daily.progress, ...(remote.daily.progress || {}) },
+      claimed: { ...(remote.daily.claimed || {}) }
+    };
+  }
+  cloudApplying = true;
+  try {
+    ensureDailyProfile();
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (e) { /* 忽略 */ }
+  } finally {
+    cloudApplying = false;
+  }
+  updateProfileUI();
+  if (typeof updateStartLoadoutSummary === 'function') updateStartLoadoutSummary();
+  if (typeof renderLoadoutList === 'function') renderLoadoutList();
+  updateMenuMeta();
+  return true;
+}
+function cloudRestoreSession() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CLOUD_SESSION_KEY) || 'null');
+    if (raw && typeof raw === 'object' && typeof raw.token === 'string' && raw.token) {
+      cloudSession = {
+        token: raw.token,
+        username: String(raw.username || ''),
+        lastSync: Number(raw.lastSync) || 0
+      };
+    }
+  } catch (e) { /* 忽略 */ }
+}
+function saveCloudSession() {
+  try {
+    if (cloudSession.token) localStorage.setItem(CLOUD_SESSION_KEY, JSON.stringify(cloudSession));
+    else localStorage.removeItem(CLOUD_SESSION_KEY);
+  } catch (e) { /* 忽略 */ }
+}
+async function cloudFetch(path, opts = {}) {
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+  if (cloudSession.token) headers.Authorization = 'Bearer ' + cloudSession.token;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), opts.timeout || 15000);
+  try {
+    const res = await fetch(path, {
+      method: opts.method || 'GET',
+      headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      signal: ctrl.signal,
+      cache: 'no-store'
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { /* 忽略 */ }
+    if (!res.ok) {
+      const err = new Error((data && data.error) || ('请求失败 ' + res.status));
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data || {};
+  } catch (e) {
+    if (e && e.name === 'AbortError') {
+      const err = new Error('云服务响应超时，请稍后重试');
+      err.status = 0;
+      throw err;
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function setAccountMsg(text, kind = 'info') {
+  const el = document.getElementById('accountMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'account-msg' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : kind === 'warn' ? ' warn' : '');
+}
+function updateCloudUI() {
+  const logged = !!cloudSession.token;
+  const tag = document.getElementById('menuCloudTag');
+  if (tag) tag.textContent = logged ? cloudSession.username : '未登录';
+  const status = document.getElementById('accountStatus');
+  if (status) {
+    if (logged && cloudConfig.enabled === false) {
+      status.textContent = `已登录：${cloudSession.username}，但当前服务器未启用云存档`;
+    } else if (logged) {
+      status.textContent = `已登录：${cloudSession.username} · 金币和等级会自动同步到云端`;
+    } else if (cloudConfig.enabled === false) {
+      status.textContent = cloudConfig.hint || '当前服务器未启用云存档，进度只会保存在本机';
+    } else {
+      status.textContent = '登录后可在不同设备继承账号上的金币和等级';
+    }
+  }
+  const form = document.getElementById('accountForm');
+  const loggedBox = document.getElementById('accountLogged');
+  if (form) form.classList.toggle('hide', logged);
+  if (loggedBox) loggedBox.classList.toggle('hide', !logged);
+  const nameEl = document.getElementById('accountName');
+  if (nameEl) nameEl.textContent = cloudSession.username || '';
+  const disabled = cloudBusy || cloudConfig.enabled === false;
+  for (const id of ['accountLoginBtn', 'accountRegisterBtn', 'accountSyncBtn', 'accountPullBtn']) {
+    const b = document.getElementById(id);
+    if (b) b.disabled = disabled;
+  }
+  const logoutBtn = document.getElementById('accountLogoutBtn');
+  if (logoutBtn) logoutBtn.disabled = cloudBusy;
+}
+function cloudSetBusy(busy) {
+  cloudBusy = !!busy;
+  updateCloudUI();
+}
+async function cloudLoadConfig() {
+  try {
+    const data = await cloudFetch('/api/account/config', { timeout: 8000 });
+    cloudConfig = { enabled: !!data.enabled, storage: data.storage || 'none', hint: data.hint || '' };
+  } catch (e) {
+    if (e && e.status === 404) {
+      cloudConfig = { enabled: false, storage: 'none', hint: '服务器没有账号接口，请更新 server/server.js 后重新部署' };
+    } else {
+      // 暂时连不上（比如 Render 正在冷启动）时不急着禁用按钮，实际登录/同步会给出错误
+      cloudConfig = { enabled: true, storage: 'unknown', hint: '云服务可能需要等待启动，首次连接会稍慢' };
+    }
+  }
+  updateCloudUI();
+  return cloudConfig;
+}
+async function cloudPushProfile(manual = false) {
+  if (!cloudSession.token) return false;
+  if (cloudConfig.enabled === false) {
+    if (manual) setAccountMsg(cloudConfig.hint || '当前服务器未启用云存档', 'warn');
+    return false;
+  }
+  if (cloudSyncing) {
+    if (manual) setAccountMsg('正在同步中，请稍候…', 'info');
+    return false;
+  }
+  cloudSyncing = true;
+  try {
+    await cloudFetch('/api/account/profile', { method: 'PUT', body: { profile: cloudProfilePayload() } });
+    cloudSession.lastSync = Date.now();
+    saveCloudSession();
+    if (manual) setAccountMsg('已同步到云端（金币 / 等级 / 强化 / 任务 / 成就）', 'ok');
+    return true;
+  } catch (e) {
+    if (e && e.status === 401) {
+      cloudLogoutLocal('登录已失效，请重新登录');
+      return false;
+    }
+    setAccountMsg('云同步失败：' + ((e && e.message) || '网络错误'), 'warn');
+    return false;
+  } finally {
+    cloudSyncing = false;
+    updateCloudUI();
+  }
+}
+function scheduleCloudSave() {
+  if (cloudApplying || !cloudSession.token || cloudConfig.enabled === false) return;
+  if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+  cloudSaveTimer = setTimeout(() => {
+    cloudSaveTimer = 0;
+    cloudPushProfile(false);
+  }, 1200);
+}
+async function cloudPullProfile(silent = false) {
+  if (!cloudSession.token) return false;
+  try {
+    const data = await cloudFetch('/api/account/profile', { timeout: 15000 });
+    const hasCloud = applyCloudProgress(data.profile);
+    if (!hasCloud) {
+      if (!silent) setAccountMsg('云端暂无存档，正在上传本机进度…', 'warn');
+      await cloudPushProfile(false);
+      return false;
+    }
+    if (!silent) setAccountMsg('已从云端刷新进度', 'ok');
+    return true;
+  } catch (e) {
+    if (e && e.status === 401) {
+      cloudLogoutLocal('登录已失效，请重新登录');
+    } else if (!silent) {
+      setAccountMsg('读取云端失败：' + ((e && e.message) || '网络错误'), 'err');
+    }
+    return false;
+  }
+}
+async function cloudRegister() {
+  if (cloudBusy) return;
+  if (cloudConfig.enabled === false) { setAccountMsg(cloudConfig.hint || '当前服务器未启用云存档', 'warn'); return; }
+  const username = (document.getElementById('accountUser')?.value || '').trim();
+  const password = document.getElementById('accountPass')?.value || '';
+  if (!username || !password) { setAccountMsg('请输入账号和密码', 'warn'); return; }
+  cloudSetBusy(true);
+  setAccountMsg('正在注册并上传当前进度…', 'info');
+  try {
+    const data = await cloudFetch('/api/account/register', {
+      method: 'POST',
+      body: { username, password, profile: cloudProfilePayload() }
+    });
+    cloudSession = { token: data.token || '', username: data.username || username, lastSync: Date.now() };
+    saveCloudSession();
+    applyCloudProgress(data.profile || {});
+    if (document.getElementById('accountPass')) document.getElementById('accountPass').value = '';
+    setAccountMsg('注册成功，当前金币、等级和进度已上传云端', 'ok');
+    updateCloudUI();
+  } catch (e) {
+    setAccountMsg((e && e.message) || '注册失败', 'err');
+  } finally {
+    cloudSetBusy(false);
+  }
+}
+async function cloudLogin() {
+  if (cloudBusy) return;
+  if (cloudConfig.enabled === false) { setAccountMsg(cloudConfig.hint || '当前服务器未启用云存档', 'warn'); return; }
+  const username = (document.getElementById('accountUser')?.value || '').trim();
+  const password = document.getElementById('accountPass')?.value || '';
+  if (!username || !password) { setAccountMsg('请输入账号和密码', 'warn'); return; }
+  cloudSetBusy(true);
+  setAccountMsg('正在登录…', 'info');
+  try {
+    const data = await cloudFetch('/api/account/login', {
+      method: 'POST',
+      body: { username, password }
+    });
+    cloudSession = { token: data.token || '', username: data.username || username, lastSync: Date.now() };
+    saveCloudSession();
+    if (document.getElementById('accountPass')) document.getElementById('accountPass').value = '';
+    const hasCloud = applyCloudProgress(data.profile || {});
+    updateCloudUI();
+    if (hasCloud) {
+      setAccountMsg('登录成功，已继承云端存档', 'ok');
+    } else {
+      setAccountMsg('登录成功，云端暂无存档，正在上传本机进度…', 'warn');
+      const ok = await cloudPushProfile(false);
+      if (ok) setAccountMsg('登录成功，本机进度已上传云端', 'ok');
+    }
+  } catch (e) {
+    setAccountMsg((e && e.message) || '登录失败', 'err');
+  } finally {
+    cloudSetBusy(false);
+  }
+}
+function cloudLogoutLocal(msg) {
+  if (cloudSaveTimer) { clearTimeout(cloudSaveTimer); cloudSaveTimer = 0; }
+  cloudSession = { token: '', username: '', lastSync: 0 };
+  saveCloudSession();
+  updateCloudUI();
+  if (msg) setAccountMsg(msg, 'warn');
+}
+function cloudLogout() {
+  cloudLogoutLocal('已退出登录，本机进度仍然保留');
+}
+async function cloudSyncNow() {
+  if (cloudBusy) return;
+  cloudSetBusy(true);
+  setAccountMsg('正在同步…', 'info');
+  await cloudPushProfile(true);
+  cloudSetBusy(false);
+}
+function openAccountScreen() {
+  hideMenuScreens();
+  state.running = false;
+  paused = false;
+  setAim(false);
+  input.shooting = false;
+  input.firePending = false;
+  input.jump = false;
+  resetGyroReference();
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.body.classList.remove('in-game');
+  const screen = document.getElementById('accountScreen');
+  if (screen) screen.classList.remove('hide');
+  updateProfileUI();
+  updateCloudUI();
+  setAccountMsg('', '');
+  if (cloudConfig.storage === 'unknown') cloudLoadConfig().then(updateCloudUI);
+}
+async function cloudPullNow() {
+  if (cloudBusy) return;
+  cloudSetBusy(true);
+  setAccountMsg('正在从云端读取进度…', 'info');
+  const ok = await cloudPullProfile(false);
+  cloudSetBusy(false);
+  if (!ok && !cloudSession.token) return;
+}
+async function cloudInit() {
+  cloudRestoreSession();
+  updateCloudUI();
+  await cloudLoadConfig();
+}
 
 let metaToastTimer = 0;
 function showMetaToast(text) {
@@ -2751,6 +3306,7 @@ function updateProfileUI() {
   fill('menuXpFill'); fill('deployXpFill'); fill('startXpFill'); fill('tasksXpFill');
   const xpt = (id) => { const el = document.getElementById(id); if (el) el.textContent = `${Math.floor(profile.xp)} / ${need}`; };
   xpt('menuXpText'); xpt('deployXpText'); xpt('startXpText'); xpt('tasksXpText');
+  updateCloudUI();
 }
 
 function renderTasksScreen() {
@@ -3031,7 +3587,7 @@ function applySceneTheme(theme) {
     sunHalo.material.color.setHex(0x9fb8ff);
     sunHalo.material.opacity = 0.34;
     clouds.forEach(c => { c.visible = false; });
-    ground.material.color.setHex(profile.map === 'dust' ? 0x8f7d5e : 0x7a8aa0);
+    ground.material.color.setHex(profile.map === 'dust' ? 0x8f7d5e : profile.map === 'pvp_facility' ? 0x2c3842 : 0x7a8aa0);
     renderer.toneMappingExposure = 0.92;
   } else {
     scene.background.setHex(0xb3a486);
@@ -3052,7 +3608,7 @@ function applySceneTheme(theme) {
     sunHalo.material.color.setHex(0xffd9a0);
     sunHalo.material.opacity = 0.82;
     clouds.forEach(c => { c.visible = true; });
-    ground.material.color.setHex(profile.map === 'dust' ? 0xc9b384 : 0xd8c9ad);
+    ground.material.color.setHex(profile.map === 'dust' ? 0xc9b384 : profile.map === 'pvp_facility' ? 0x7d8884 : 0xd8c9ad);
     renderer.toneMappingExposure = 1.0;
   }
 }
@@ -3120,9 +3676,12 @@ function addBox(x, y, z, w, h, d, color, emissive = 0x000000, emissiveIntensity 
 const ARENA = 62;
 
 const MAP_DEFS = {
-  training: { name: '废弃训练场', desc: '开阔对称 · 适合练枪' },
-  dust: { name: '沙城废墟', desc: '沙色巷战 · 掩体与长枪线' }
+  training: { name: '废弃训练场', desc: '开阔对称 · 适合练枪', pvp: false },
+  dust: { name: '沙城废墟', desc: '沙色巷战 · 掩体与长枪线', pvp: true },
+  pvp_facility: { name: '铁幕工厂', desc: '中央反应堆 · 多路掩体 · 近远战交错', pvp: true, exclusive: true }
 };
+const PVE_MAPS = ['training'];
+const PVP_MAPS = ['pvp_facility', 'dust'];
 
 const MAP_LAYOUTS = {
   training: [
@@ -3156,6 +3715,55 @@ const MAP_LAYOUTS = {
     { x: -27, z: -10, w: 3, h: 5, d: 4, c: 0xa98f67 },
     { x: 27, z: -10, w: 3, h: 5, d: 4, c: 0xa98f67 },
     { x: 0, z: -42, w: 10, h: 4, d: 3, c: 0xb9a078 }
+  ],
+  pvp_facility: [
+    // 中央反应堆建筑（四向开口）
+    { x: -9.5, z: -8, w: 9, h: 5.5, d: 1.4, c: 0x5b6672 },
+    { x: 9.5, z: -8, w: 9, h: 5.5, d: 1.4, c: 0x5b6672 },
+    { x: -9.5, z: 8, w: 9, h: 5.5, d: 1.4, c: 0x5b6672 },
+    { x: 9.5, z: 8, w: 9, h: 5.5, d: 1.4, c: 0x5b6672 },
+    { x: -14, z: -5.5, w: 1.4, h: 5.5, d: 5, c: 0x5b6672 },
+    { x: -14, z: 5.5, w: 1.4, h: 5.5, d: 5, c: 0x5b6672 },
+    { x: 14, z: -5.5, w: 1.4, h: 5.5, d: 5, c: 0x5b6672 },
+    { x: 14, z: 5.5, w: 1.4, h: 5.5, d: 5, c: 0x5b6672 },
+    // 中央反应堆核心
+    { x: 0, z: 0, w: 4, h: 7.5, d: 4, c: 0x39444f },
+    // 室内低掩体
+    { x: -8, z: 0, w: 1.2, h: 1.15, d: 4, c: 0x77624a },
+    { x: 8, z: 0, w: 1.2, h: 1.15, d: 4, c: 0x77624a },
+    // 四角 L 形厂房废墟
+    { x: -36, z: -42, w: 20, h: 6, d: 3, c: 0x56616d },
+    { x: -47, z: -31, w: 3, h: 6, d: 19, c: 0x56616d },
+    { x: 36, z: -42, w: 20, h: 6, d: 3, c: 0x56616d },
+    { x: 47, z: -31, w: 3, h: 6, d: 19, c: 0x56616d },
+    { x: -36, z: 42, w: 20, h: 6, d: 3, c: 0x56616d },
+    { x: -47, z: 31, w: 3, h: 6, d: 19, c: 0x56616d },
+    { x: 36, z: 42, w: 20, h: 6, d: 3, c: 0x56616d },
+    { x: 47, z: 31, w: 3, h: 6, d: 19, c: 0x56616d },
+    // 中层长墙与集装箱（形成多路与转角）
+    { x: -29, z: 16, w: 2.2, h: 2.8, d: 14, c: 0x6b5e50 },
+    { x: 29, z: -16, w: 2.2, h: 2.8, d: 14, c: 0x6b5e50 },
+    { x: -31, z: -14, w: 6, h: 3.2, d: 2.8, c: 0x7a4f3d },
+    { x: 31, z: 14, w: 6, h: 3.2, d: 2.8, c: 0x7a4f3d },
+    { x: -14, z: 31, w: 2.8, h: 3.2, d: 6, c: 0x466f78 },
+    { x: 14, z: -31, w: 2.8, h: 3.2, d: 6, c: 0x466f78 },
+    // 高塔地标
+    { x: -24, z: -24, w: 5, h: 9, d: 5, c: 0x4a5561 },
+    { x: 24, z: 24, w: 5, h: 9, d: 5, c: 0x4a5561 },
+    { x: -24, z: 24, w: 4, h: 7, d: 4, c: 0x4a5561 },
+    { x: 24, z: -24, w: 4, h: 7, d: 4, c: 0x4a5561 },
+    // 中心外围矮掩体与箱体
+    { x: -19, z: 4, w: 4, h: 1.15, d: 2, c: 0x8a7558 },
+    { x: 19, z: -4, w: 4, h: 1.15, d: 2, c: 0x8a7558 },
+    { x: 4, z: 19, w: 2, h: 1.15, d: 4, c: 0x8a7558 },
+    { x: -4, z: -19, w: 2, h: 1.15, d: 4, c: 0x8a7558 },
+    { x: -17, z: -18, w: 3, h: 1.5, d: 3, c: 0x84725a },
+    { x: 17, z: 18, w: 3, h: 1.5, d: 3, c: 0x84725a },
+    // 侧翼低墙
+    { x: -38, z: 10, w: 10, h: 1.25, d: 1.6, c: 0x6f786f },
+    { x: 38, z: -10, w: 10, h: 1.25, d: 1.6, c: 0x6f786f },
+    { x: -10, z: 38, w: 1.6, h: 1.25, d: 10, c: 0x6f786f },
+    { x: 10, z: -38, w: 1.6, h: 1.25, d: 10, c: 0x6f786f }
   ]
 };
 
@@ -3179,7 +3787,7 @@ function buildArena(mapId) {
   obstacles.length = 0;
   arenaMatCache = new Map();
 
-  const borderColor = id === 'dust' ? 0xc8b189 : 0x98a3b0;
+  const borderColor = id === 'dust' ? 0xc8b189 : id === 'pvp_facility' ? 0x59636e : 0x98a3b0;
   addBox(0, 5, -ARENA, ARENA * 2, 10, 2, borderColor);
   addBox(0, 5, ARENA, ARENA * 2, 10, 2, borderColor);
   addBox(-ARENA, 5, 0, 2, 10, ARENA * 2, borderColor);
@@ -3192,8 +3800,9 @@ function buildArena(mapId) {
 
   const layout = MAP_LAYOUTS[id];
   const stripMat = new THREE.MeshStandardMaterial({
-    color: id === 'dust' ? 0xe6b56a : 0xffb347,
-    roughness: 0.5, metalness: 0.3, emissive: 0x5a2e00, emissiveIntensity: 0.35
+    color: id === 'dust' ? 0xe6b56a : id === 'pvp_facility' ? 0x58d6ff : 0xffb347,
+    roughness: 0.5, metalness: 0.3,
+    emissive: id === 'pvp_facility' ? 0x0a4a66 : 0x5a2e00, emissiveIntensity: 0.35
   });
   layout.forEach(b => {
     addBox(b.x, b.h / 2, b.z, b.w, b.h, b.d, b.c);
@@ -5343,7 +5952,8 @@ const WEAPON_DEFS = {
     spreadBase: 0.0032, spreadMove: 0.0115, spreadAir: 0.021, spreadBloomMax: 0.008,
     adsSpreadMult: 0.32, bloomStep: 0.16, bloomRecover: 1.6,
     pellets: 1, pelletSpread: 0, auto: true,
-    recoilV: 0.019, recoilH: 0.008, sound: 'ak', muzzleScale: 1.0, headMult: 2.0, adsFov: 56,
+    recoilV: 0.019, recoilH: 0.008, sound: 'ak', muzzleScale: 1.0, headMult: 2.0, stomachMult: 1.15, adsFov: 56,
+    pvpDamage: 37, falloffStart: 22, falloffEnd: 55, falloffMin: 0.70,
     desc: '40发 · 600RPM · 均衡'
   },
   m4a1: {
@@ -5352,7 +5962,8 @@ const WEAPON_DEFS = {
     spreadBase: 0.0026, spreadMove: 0.0095, spreadAir: 0.018, spreadBloomMax: 0.006,
     adsSpreadMult: 0.30, bloomStep: 0.13, bloomRecover: 1.7,
     pellets: 1, pelletSpread: 0, auto: true,
-    recoilV: 0.014, recoilH: 0.006, sound: 'm4', muzzleScale: 0.95, headMult: 1.75, adsFov: 57,
+    recoilV: 0.014, recoilH: 0.006, sound: 'm4', muzzleScale: 0.95, headMult: 1.75, stomachMult: 1.10, adsFov: 57,
+    pvpDamage: 34, falloffStart: 26, falloffEnd: 60, falloffMin: 0.72,
     desc: '30发 · 750RPM · 低后坐'
   },
   mp5: {
@@ -5361,7 +5972,8 @@ const WEAPON_DEFS = {
     spreadBase: 0.0042, spreadMove: 0.0075, spreadAir: 0.015, spreadBloomMax: 0.007,
     adsSpreadMult: 0.50, bloomStep: 0.12, bloomRecover: 2.0,
     pellets: 1, pelletSpread: 0, auto: true,
-    recoilV: 0.010, recoilH: 0.009, sound: 'mp5', muzzleScale: 0.8, headMult: 1.5, adsFov: 58,
+    recoilV: 0.010, recoilH: 0.009, sound: 'mp5', muzzleScale: 0.8, headMult: 1.5, stomachMult: 1.05, adsFov: 58,
+    pvpDamage: 26, falloffStart: 12, falloffEnd: 35, falloffMin: 0.55,
     desc: '30发 · 900RPM · 高射速'
   },
   spas12: {
@@ -5370,7 +5982,8 @@ const WEAPON_DEFS = {
     spreadBase: 0.004, spreadMove: 0.010, spreadAir: 0.020, spreadBloomMax: 0.004,
     adsSpreadMult: 0.72, bloomStep: 0.45, bloomRecover: 1.2,
     pellets: 8, pelletSpread: 0.060, auto: false,
-    recoilV: 0.05, recoilH: 0.018, sound: 'shotgun', muzzleScale: 1.35, headMult: 1.3, adsFov: 62,
+    recoilV: 0.05, recoilH: 0.018, sound: 'shotgun', muzzleScale: 1.35, headMult: 1.3, stomachMult: 1.0, adsFov: 62,
+    pvpDamage: 15, falloffStart: 6, falloffEnd: 22, falloffMin: 0.35,
     desc: '7发 · 8弹丸 · 近战爆发'
   },
   awp: {
@@ -5380,6 +5993,7 @@ const WEAPON_DEFS = {
     adsSpreadMult: 0.05, bloomStep: 0.45, bloomRecover: 0.9,
     pellets: 1, pelletSpread: 0, auto: false,
     recoilV: 0.055, recoilH: 0.015, sound: 'sniper', muzzleScale: 1.45,
+    pvpDamage: 100, falloffStart: 120, falloffEnd: 200, falloffMin: 0.95, stomachMult: 1.35,
     desc: '5发 · 120伤害 · 精准', adsFov: 34, headMult: 2.5
   },
   rm277: {
@@ -5388,7 +6002,8 @@ const WEAPON_DEFS = {
     spreadBase: 0.0028, spreadMove: 0.0105, spreadAir: 0.020, spreadBloomMax: 0.005,
     adsSpreadMult: 0.32, bloomStep: 0.15, bloomRecover: 1.55,
     pellets: 1, pelletSpread: 0, auto: true,
-    recoilV: 0.017, recoilH: 0.007, sound: 'rm277', muzzleScale: 1.05, headMult: 1.85, adsFov: 42,
+    recoilV: 0.017, recoilH: 0.007, sound: 'rm277', muzzleScale: 1.05, headMult: 1.85, stomachMult: 1.12, adsFov: 42,
+    pvpDamage: 40, falloffStart: 38, falloffEnd: 85, falloffMin: 0.80,
     desc: '30发 · 6.8mm · 无托步枪'
   },
   pistol: {
@@ -5397,7 +6012,8 @@ const WEAPON_DEFS = {
     spreadBase: 0.0055, spreadMove: 0.012, spreadAir: 0.022, spreadBloomMax: 0.009,
     adsSpreadMult: 0.45, bloomStep: 0.28, bloomRecover: 1.9,
     pellets: 1, pelletSpread: 0, auto: false,
-    recoilV: 0.022, recoilH: 0.01, sound: 'pistol', muzzleScale: 0.75, headMult: 2.0, adsFov: 58,
+    recoilV: 0.022, recoilH: 0.01, sound: 'pistol', muzzleScale: 0.75, headMult: 2.0, stomachMult: 1.08, adsFov: 58,
+    pvpDamage: 45, falloffStart: 10, falloffEnd: 32, falloffMin: 0.50,
     desc: '12发 · 副武器 · 快速切换'
   }
 };
@@ -5413,9 +6029,12 @@ const WEAPON_CATEGORIES = [
 let armoryCategory = 'rifle';
 
 function makeWeaponState(def) {
-  const up = getWeaponUpgrade(def.id);
+  const pvp = isPvpMode();
+  const up = pvp ? { damage: 0, mag: 0, reload: 0 } : getWeaponUpgrade(def.id);
   const magSize = def.magSize + up.mag;
-  const baseDamage = def.damage * (1 + up.damage * 0.06);
+  const baseDamage = pvp
+    ? (def.pvpDamage !== undefined ? def.pvpDamage : def.damage)
+    : def.damage * (1 + up.damage * 0.06);
   const reloadDur = def.reloadDur * (1 - up.reload * 0.05);
   return {
     def,
@@ -5446,6 +6065,40 @@ function makeWeaponState(def) {
     recoilV: def.recoilV,
     recoilH: def.recoilH
   };
+}
+
+/* ---------- 伤害规则：PvE / PvP 分层，避免两层倍率重复相乘 ---------- */
+function isPvpMode() {
+  return !!(profile && profile.playMode === 'pvp');
+}
+/* 子弹距离衰减：falloffStart 内满伤，到 falloffEnd 线性降到 falloffMin */
+function weaponFalloff(defOrId, dist) {
+  const def = typeof defOrId === 'string' ? WEAPON_DEFS[defOrId] : defOrId;
+  if (!def || !(def.falloffStart > 0)) return 1;
+  const d = Math.max(0, Number(dist) || 0);
+  if (d <= def.falloffStart) return 1;
+  const end = Math.max(def.falloffStart + 0.001, def.falloffEnd || def.falloffStart);
+  const t = clamp((d - def.falloffStart) / (end - def.falloffStart), 0, 1);
+  const min = def.falloffMin === undefined ? 1 : def.falloffMin;
+  return 1 - t * (1 - min);
+}
+/* PvP 使用武器自己的部位倍率：头/腹来自武器，胸 1.0，四肢 0.4 */
+function pvpPartMult(def, part) {
+  const d = def || WEAPON_DEFS.ak47;
+  if (part === 'head') return d.headMult || 2.0;
+  if (part === 'stomach') return d.stomachMult || 1.0;
+  if (part === 'arms' || part === 'legs' || part === 'limb') return 0.4;
+  return 1.0;
+}
+function pvpCalcDamage(weaponId, part, dist) {
+  const def = WEAPON_DEFS[weaponId] || WEAPON_DEFS.ak47;
+  const base = def.pvpDamage !== undefined ? def.pvpDamage : def.damage;
+  return Math.max(1, Math.round(base * pvpPartMult(def, part) * weaponFalloff(def, dist)));
+}
+function weaponDamageForMode(def, dist) {
+  const d = def || WEAPON_DEFS.ak47;
+  if (isPvpMode()) return pvpCalcDamage(d.id, 'chest', dist);
+  return Math.max(1, Math.round(d.damage * weaponFalloff(d, dist)));
 }
 
 let selectedPrimary = 'ak47';
@@ -5590,6 +6243,8 @@ const NET = {
   selfId: null,        // 客人在房间里的玩家 id（'guest:<connId>'）
   clientId: null,      // 服务器分配的连接 id
   hostId: null,        // 主机连接 id（客人用来识别主机消息）
+  pvpSlot: 0,          // PvP 初始出生点序号（0 主机，1..3 客人）
+  roomPlayers: [],     // 房间玩家列表（来自服务器 roomCreated/roomInfo）
   spawn: null,         // 客人固定出生点
   teamList: [],        // 客人收到的最新队伍成员状态
   downed: false,       // 本地玩家是否阵亡等待重新部署
@@ -8086,6 +8741,7 @@ function updateGrenadeTrajectory() {
 
 function beginGrenadeAim() {
   if (!state.running || grenadeAiming) return;
+  if (isPvpMode()) return;
   if (state.grenades <= 0 || state.grenadeCooldown > 0) return;
   if (weapon && weapon.reloading) return;
   grenadeAiming = true;
@@ -9332,6 +9988,11 @@ function showUpgradeChoices() {
 }
 
 function updateWaveManager(dt) {
+  if (isPvpMode()) {
+    const wb = document.getElementById('waveBanner');
+    if (wb) wb.classList.remove('show');
+    return;
+  }
   if (state.waveBannerTimer > 0) {
     state.waveBannerTimer -= dt;
     if (state.waveBannerTimer <= 0) {
@@ -9487,7 +10148,8 @@ function bulletHitEnemyOrWorld(b, hit) {
     const partMult = hit.object.userData.mult || 1.0;
     const head = part === 'head';
     const mult = head ? (b.headMult || 1.9) : partMult;
-    const dmg = Math.round(b.damage * mult);
+    const falloff = weaponFalloff(b.weaponId, b.origin ? b.pos.distanceTo(b.origin) : 0);
+    const dmg = Math.max(1, Math.round(b.damage * mult * falloff));
     NET.send({ type: 'hit', enemyId: enemy.netId, part, damage: dmg, weapon: weapon && weapon.def ? weapon.def.id : 'ak47', dx: b.dir.x, dz: b.dir.z });
     const firstHit = !shotHitIds.has(b.shotId);
     if (firstHit) { shotHitIds.add(b.shotId); runStats.hits++; }
@@ -9514,7 +10176,8 @@ function bulletHitEnemyOrWorld(b, hit) {
     const partMult = hit.object.userData.mult || 1.0;
     const head = part === 'head';
     const mult = head ? (b.headMult || 1.9) : partMult;
-    const dmg = Math.round(b.damage * mult);
+    const falloff = weaponFalloff(b.weaponId, b.origin ? b.pos.distanceTo(b.origin) : 0);
+    const dmg = Math.max(1, Math.round(b.damage * mult * falloff));
 
     enemy.hp -= dmg;
     const killedNow = enemy.hp <= 0;
@@ -9582,10 +10245,43 @@ function updateBullets(dt) {
       raycaster.set(prev, seg.clone().multiplyScalar(1 / segLen));
       raycaster.far = segLen;
       const hits = raycaster.intersectObjects(shootables, false);
-      if (hits.length > 0) {
-        const hit = hits[0];
-        b.pos.copy(hit.point);
-        bulletHitEnemyOrWorld(b, hit);
+      const worldHit = hits.length > 0 ? hits[0] : null;
+      const worldDist = worldHit ? worldHit.distance : Infinity;
+
+      // PvP：玩家子弹优先检测其他玩家，且必须比墙体更近才算命中
+      if (isPvpMode() && NET.active && state.running) {
+        const selfId = lanLocalActorId();
+        let hitActor = null, hitPart = null, hitDist = Infinity;
+        for (const a of lanActors()) {
+          if (!a || a.id === selfId) continue;
+          const h = playerHitTestSegment(a, prev, b.pos, 0.045);
+          if (!h || h.t > 1) continue;
+          const d = segLen * h.t;
+          if (d < hitDist) { hitDist = d; hitActor = a; hitPart = h.part; }
+        }
+        if (hitActor && hitDist <= worldDist) {
+          b.pos.copy(prev).addScaledVector(seg, hitDist / segLen);
+          const part = hitPart || 'chest';
+          const dist = b.origin ? b.pos.distanceTo(b.origin) : hitDist;
+          if (NET.role === 'host') {
+            const res = pvpResolveHit('host', hitActor.id, b.weaponId, part, dist);
+            if (res) {
+              const head = part === 'head';
+              showHitmarker(head, !!res.killed);
+              playHitSound(head, !!res.killed);
+            }
+          } else if (NET.role === 'guest') {
+            NET.send({ type: 'pvpHit', targetId: hitActor.id, weapon: b.weaponId, part, dist });
+          }
+          spawnBurst(b.pos.clone(), 0xff9a5a, 5, 4.6);
+          removeBulletAt(i);
+          continue;
+        }
+      }
+
+      if (worldHit) {
+        b.pos.copy(worldHit.point);
+        bulletHitEnemyOrWorld(b, worldHit);
         consumed = true;
       }
     }
@@ -9742,6 +10438,8 @@ function shoot(forcePress = false) {
       life: 3.0,
       mesh,
       shotId,
+      origin: fireOrigin.clone(),
+      weaponId: weapon.def.id,
       damage: weapon.baseDamage * buffs.damage,
       headMult: weapon.def.headMult || 1.9,
       pellets
@@ -9894,6 +10592,11 @@ function damagePlayer(amount, meta) {
   if (state.health <= 0) {
     state.health = 0;
     updateUI();
+    if (isPvpMode() && NET.active) {
+      // PvP：阵亡后等待复活，不结束整局
+      lanStartDowned();
+      return;
+    }
     if (NET.active) {
       if (NET.role === 'host') {
         // 有队友在线时主机可以等队友救援/重新部署；独自一人时才结束行动
@@ -9931,6 +10634,7 @@ function gameOver(victory = false) {
   if (upgradePanelEl) upgradePanelEl.classList.add('hide');
   if (document.pointerLockElement) document.exitPointerLock();
   document.body.classList.remove('in-game');
+  document.body.classList.remove('pvp-mode');
 
   profile.totals.games += 1;
   saveProfile();
@@ -10005,7 +10709,7 @@ function resetRunStats() {
 }
 
 function hideMenuScreens() {
-  ['overlay', 'startScreen', 'armoryScreen', 'pauseScreen', 'gameoverScreen', 'helpScreen', 'tasksScreen', 'lanPanel'].forEach(id => {
+  ['overlay', 'startScreen', 'armoryScreen', 'pauseScreen', 'gameoverScreen', 'helpScreen', 'tasksScreen', 'accountScreen', 'lanPanel'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hide');
   });
@@ -10019,7 +10723,75 @@ function openTasksScreen() {
   if (t) t.classList.remove('hide');
 }
 
+function ensureMapForPlayMode() {
+  const allowed = isPvpMode() ? PVP_MAPS : PVE_MAPS;
+  if (!allowed.includes(profile.map)) {
+    profile.map = allowed[0];
+    saveProfile();
+    return true;
+  }
+  return false;
+}
+function mapPreviewSvg(mapId) {
+  const layout = MAP_LAYOUTS[mapId] || [];
+  const isPvp = !!(MAP_DEFS[mapId] && MAP_DEFS[mapId].pvp);
+  let grid = '';
+  for (let i = -60; i <= 60; i += 20) {
+    grid += `<path d="M${i} -62V62M-62 ${i}H62"/>`;
+  }
+  const boxes = layout.map(b => {
+    const fill = b.h >= 5 ? (isPvp ? '#6f7f8c' : '#8a94a0') : b.h >= 2.5 ? (isPvp ? '#9a6a4c' : '#b08a5a') : (isPvp ? '#5f8f8f' : '#6f9b7a');
+    return `<rect x="${(b.x - b.w / 2).toFixed(2)}" y="${(b.z - b.d / 2).toFixed(2)}" width="${b.w}" height="${b.d}" rx="0.7" fill="${fill}" stroke="rgba(255,255,255,.14)" stroke-width=".35"/>`;
+  }).join('');
+  let spawns = '';
+  if (isPvp) {
+    spawns = PVP_SPAWNS.map(sp => `<circle cx="${sp.x}" cy="${sp.z}" r="3.2" fill="none" stroke="#ffd27a" stroke-width="1.1"/><circle cx="${sp.x}" cy="${sp.z}" r="1.1" fill="#ffd27a"/>`).join('');
+  }
+  return `<svg viewBox="-70 -70 140 140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">` +
+    `<rect x="-70" y="-70" width="140" height="140" fill="#10140f"/>` +
+    `<g fill="none" stroke="#ffffff" stroke-opacity=".055" stroke-width=".4">${grid}</g>` +
+    `<rect x="-62" y="-62" width="124" height="124" fill="none" stroke="#b58a4a" stroke-opacity=".55" stroke-width="1"/>` +
+    boxes + spawns + `</svg>`;
+}
+function renderMapPreviews() {
+  document.querySelectorAll('[data-map-prev]').forEach(el => {
+    const id = el.dataset.mapPrev;
+    if (MAP_LAYOUTS[id]) el.innerHTML = mapPreviewSvg(id);
+  });
+}
+function syncDeployModeUI() {
+  const pvp = isPvpMode();
+  document.querySelectorAll('[data-map]').forEach(b => {
+    const def = MAP_DEFS[b.dataset.map];
+    const allowed = !!(def && (pvp ? def.pvp : !def.pvp));
+    b.classList.toggle('hide', !allowed);
+  });
+  document.querySelectorAll('[data-optgroup="difficulty"]').forEach(el => {
+    el.classList.toggle('hide', pvp);
+  });
+  const hint = document.getElementById('modeHint');
+  if (hint) {
+    const hints = {
+      survival: '守住防线：波次越高，敌人越多越硬。',
+      bossrush: '连续击败 3 个首领，可以拾取强化。',
+      pvp: '2–4 人联机死斗，先到 15 杀；独立武器伤害与距离衰减，不吃 PvE 强化。'
+    };
+    hint.textContent = hints[profile.playMode] || '';
+  }
+  const startBtn = document.getElementById('deployStartBtn');
+  if (startBtn) startBtn.textContent = pvp ? '组 队 开 战' : '进 入 战 区';
+  const banner = document.getElementById('lanModeBanner');
+  if (banner) {
+    banner.dataset.mode = profile.playMode;
+    const play = PLAY_MODES[profile.playMode] || PLAY_MODES.survival;
+    const nameEl = document.getElementById('lanModeName');
+    const descEl = document.getElementById('lanModeDesc');
+    if (nameEl) nameEl.textContent = play.name;
+    if (descEl) descEl.textContent = play.desc;
+  }
+}
 function updateDeployOptions() {
+  ensureMapForPlayMode();
   document.querySelectorAll('[data-mode]').forEach(b => {
     b.classList.toggle('active', b.dataset.mode === profile.mode);
   });
@@ -10032,9 +10804,20 @@ function updateDeployOptions() {
   document.querySelectorAll('[data-map]').forEach(b => {
     b.classList.toggle('active', b.dataset.map === profile.map);
   });
+  syncDeployModeUI();
+  if (currentMapId !== (profile.map || 'training')) {
+    buildArena(profile.map || 'training');
+    applySceneTheme(profile.theme);
+  }
 }
 
 function openDeployScreen() {
+  // PvP 只在小队联机里出现；单机/合作部署始终回到 PvE
+  if (isPvpMode()) {
+    profile.playMode = 'survival';
+    ensureMapForPlayMode();
+    saveProfile();
+  }
   hideMenuScreens();
   state.running = false;
   paused = false;
@@ -10052,6 +10835,7 @@ function openDeployScreen() {
   updateProfileUI();
   updateStartLoadoutSummary();
   updateDeployOptions();
+  renderMapPreviews();
 }
 
 function openArmoryScreen() {
@@ -10082,29 +10866,35 @@ function catOfWeapon(id) {
 function updateStartLoadoutSummary() {
   const el = document.getElementById('startLoadout');
   if (!el) return;
-  const def = WEAPON_DEFS[selectedPrimary] || WEAPON_DEFS.ak47;
-  const up = getWeaponUpgrade(def.id);
-  const magSize = def.magSize + up.mag;
+  const primaryBtns = PRIMARY_IDS.map(id => {
+    const def = WEAPON_DEFS[id];
+    if (!def) return '';
+    return `<button type="button" class="pre-weapon${id === selectedPrimary ? ' active' : ''}" data-pick-primary="${id}">${def.name}</button>`;
+  }).join('');
   el.innerHTML = `
-    <div class="sl-label">当前主武器 · 副武器固定为手枪</div>
-    <div class="sl-name">${def.name}</div>
-    <div class="sl-desc">${def.desc}</div>
-    <div class="sl-tags">
-      <span>弹匣 ${magSize}</span>
-      <span>伤害 ${def.damage}</span>
-      <span>爆头 ×${def.headMult}</span>
-      <span>强化 伤害Lv.${up.damage} / 弹匣Lv.${up.mag} / 换弹Lv.${up.reload}</span>
-    </div>
-    <button id="startArmoryBtn" class="menu-btn small">去军械库更换 / 强化</button>
+    <div class="sl-label">主武器</div>
+    <div class="pre-weapons" id="prePrimary">${primaryBtns}</div>
+    <div class="sl-label">副武器</div>
+    <div class="pre-weapons" id="preSecondary"><button type="button" class="pre-weapon active" data-pick-secondary="pistol">手枪</button></div>
   `;
-  const btn = document.getElementById('startArmoryBtn');
-  if (btn) btn.addEventListener('click', openArmoryScreen);
+  el.querySelectorAll('[data-pick-primary]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.pickPrimary;
+      if (!WEAPON_DEFS[id] || !PRIMARY_IDS.includes(id)) return;
+      selectedPrimary = id;
+      try { localStorage.setItem('neon_primary', id); } catch (e) { /* 忽略 */ }
+      el.querySelectorAll('[data-pick-primary]').forEach(x => x.classList.toggle('active', x.dataset.pickPrimary === id));
+      updateMenuMeta();
+      renderLoadoutList();
+    });
+  });
 }
 
 function goMainMenu() {
   if (grenadeAiming) endGrenadeAim(false);
   state.running = false;
   paused = false;
+  document.body.classList.remove('pvp-mode');
   stopAmbientMusic();
   upgradeActive = false;
   setAim(false);
@@ -10579,6 +11369,7 @@ function updateUI() {
   }
 
   lanRenderTeamHud();
+  updatePvpHud();
 }
 
 function renderWeaponChips() {
@@ -10652,11 +11443,13 @@ function renderWeaponDetail() {
       <div class="wd-desc">${def.desc}</div>
       <div class="wd-tags">
         <span>弹匣 ${magSize}</span>
-        <span>伤害 ${damageText}</span>
+        <span>PVE 伤害 ${damageText}</span>
+        <span>PVP 伤害 ${def.pvpDamage !== undefined ? def.pvpDamage : def.damage}</span>
         <span>爆头 ×${def.headMult}</span>
+        <span>腹部 ×${def.stomachMult || 1}</span>
+        <span>衰减 ${def.falloffStart || '-'}–${def.falloffEnd || '-'}m / 最低 ${Math.round((def.falloffMin === undefined ? 1 : def.falloffMin) * 100)}%</span>
         <span>换弹 ${reloadDur.toFixed(2)}s</span>
         <span>弹速 ${(BALLISTICS[def.id] && BALLISTICS[def.id].speed) || '-'}</span>
-        <span>ADS FOV ${def.adsFov || 58}°</span>
       </div>
     </div>
     <div class="wd-cols">
@@ -11650,7 +12443,9 @@ function lanRenderRooms(rooms) {
     meta.textContent = ` ${r.host} · ${r.players}/${r.maxPlayers}`;
     left.appendChild(code); left.appendChild(meta);
     const mode = document.createElement('small');
-    mode.textContent = `${r.map || 'training'} · ${r.playMode === 'bossrush' ? '首领连战' : '生存'}`;
+    const mapName = (MAP_DEFS[r.map] && MAP_DEFS[r.map].name) || r.map || '训练场';
+    const playName = (PLAY_MODES[r.playMode] && PLAY_MODES[r.playMode].name) || '生存';
+    mode.textContent = `${mapName} · ${playName}`;
     b.appendChild(left); b.appendChild(mode);
     el.appendChild(b);
   });
@@ -11952,6 +12747,11 @@ function lanHandleMessage(msg) {
           if (p && p.role === 'guest') keep.add('guest:' + p.id);
         }
         lanPruneRemotes(keep);
+        if (isPvpMode() && pvpState.scores.length) {
+          pvpState.scores = pvpState.scores.filter(sc => sc.id === 'host' || keep.has(sc.id));
+          pvpState.hudCache = '';
+          updatePvpHud();
+        }
       }
       break;
     }
@@ -11995,6 +12795,43 @@ function lanHandleMessage(msg) {
     case 'damage':
       if (NET.role === 'guest' && NET.clientId && Number(msg.to) === NET.clientId) {
         damagePlayer(Math.max(1, Math.round(Number(msg.amount) || 0)), { cause: msg.cause || 'enemy', part: msg.part || '' });
+      }
+      break;
+    case 'pvpDamage':
+      if (NET.role === 'guest' && NET.clientId && Number(msg.to) === NET.clientId) {
+        damagePlayer(Math.max(1, Math.round(Number(msg.amount) || 0)), {
+          cause: 'pvp', part: msg.part || '', attacker: msg.attacker || '', attackerName: msg.attackerName || ''
+        });
+      }
+      break;
+    case 'pvpHit':
+      if (NET.role === 'host' && isPvpMode()) {
+        const attackerId = 'guest:' + Number(msg.from);
+        const ar = NET.remote.get(attackerId);
+        if (!ar || !ar.alive || ar.hp <= 0) break;
+        const dist = pvpDistanceBetween(attackerId, msg.targetId);
+        const res = pvpResolveHit(attackerId, msg.targetId, msg.weapon, msg.part, dist);
+        if (msg.from) NET.send({
+          type: 'pvpFeedback', to: Number(msg.from),
+          damage: res ? res.damage : 0, part: msg.part || '', killed: !!(res && res.killed)
+        });
+      }
+      break;
+    case 'pvpFeedback':
+      if (NET.role === 'guest' && NET.clientId && Number(msg.to) === NET.clientId) {
+        const head = msg.part === 'head';
+        showHitmarker(head, !!msg.killed);
+        playHitSound(head, !!msg.killed);
+        if (msg.damage > 0) runStats.damageDealt += Number(msg.damage) || 0;
+      }
+      break;
+    case 'pvpEnd':
+      if (NET.role === 'guest') {
+        pvpState.ended = true;
+        pvpState.winner = msg.winnerId || null;
+        if (Array.isArray(msg.scores)) pvpState.scores = msg.scores.map(sc => ({ ...sc }));
+        pvpState.hudCache = '';
+        showPvpResult(msg.winnerId);
       }
       break;
     case 'heal':
@@ -12113,6 +12950,13 @@ function lanHandleMessage(msg) {
 }
 function lanStartHost() {
   if (NET.role !== 'host' || !NET.connected || !NET.room) return;
+  if (isPvpMode()) {
+    const guestCount = (NET.roomPlayers || []).filter(p => p && p.role === 'guest').length;
+    if (guestCount < 1 && NET.remote.size < 1) {
+      lanSetStatus('小队死斗至少需要 1 名对手，请等朋友加入房间后再开局');
+      return;
+    }
+  }
   NET.send({ type: 'start', map: profile.map, mode: profile.mode, playMode: profile.playMode, theme: profile.theme });
   lanStartGame('host');
 }
@@ -12124,7 +12968,7 @@ function lanPushRoomSettings() {
 
 function lanRoomSettingsLabel(msg) {
   const mapName = (msg.map && MAP_DEFS[msg.map] && MAP_DEFS[msg.map].name) || msg.map || '';
-  const modeName = (msg.mode && MODE_DEFS[msg.mode] && MODE_DEFS[msg.mode].name) || msg.mode || '';
+  const modeName = msg.playMode === 'pvp' ? '' : ((msg.mode && MODE_DEFS[msg.mode] && MODE_DEFS[msg.mode].name) || msg.mode || '');
   const playName = (msg.playMode && PLAY_MODES[msg.playMode] && PLAY_MODES[msg.playMode].name) || msg.playMode || '';
   const themeName = (msg.theme && THEME_DEFS[msg.theme] && THEME_DEFS[msg.theme].name) || '';
   return [mapName, modeName, playName, themeName].filter(Boolean).join(' · ');
@@ -12140,16 +12984,36 @@ function lanStartGame(role) {
   NET.teamList = [];
   hideDownOverlay();
   lanClearBulletFx();
-  lanClearRemotes();
+  // PvP 主机保留房间里的玩家列表用于计分板；客人端从主机快照重建
+  if (isPvpMode() && role === 'host') {
+    for (const r of NET.remote.values()) {
+      if (!r || r.isHost) continue;
+      r.alive = true;
+      r.hp = PVP_MAX_HP;
+      r.maxHp = PVP_MAX_HP;
+    }
+  } else {
+    lanClearRemotes();
+  }
   NAV_FIELDS.clear();
   lanHudHtmlCache = '';
   const panel = document.getElementById('lanPanel');
   if (panel) panel.classList.add('hide');
   if (lanShareTimer) { clearInterval(lanShareTimer); lanShareTimer = null; }
   startGame();
-  const sp = role === 'guest' ? (NET.spawn || LAN_SPAWNS[1]) : LAN_SPAWNS[0];
-  player.pos.set(sp.x, 1.7, sp.z);
-  player.vel.set(0, 0, 0);
+  if (isPvpMode()) {
+    const sp = pvpSpawnBySlot(role === 'guest' ? (NET.pvpSlot || 1) : 0);
+    player.pos.set(sp.x, 1.7, sp.z);
+    player.vel.set(0, 0, 0);
+    yaw = Math.atan2(sp.x, sp.z);
+    pitch = 0;
+    recoilPitch = 0;
+    recoilYaw = 0;
+  } else {
+    const sp = role === 'guest' ? (NET.spawn || LAN_SPAWNS[1]) : LAN_SPAWNS[0];
+    player.pos.set(sp.x, 1.7, sp.z);
+    player.vel.set(0, 0, 0);
+  }
   updateUI();
   if (role === 'guest') lanSendState();
   else lanSendSnapshot();
@@ -12163,6 +13027,67 @@ const LAN_SPAWNS = [
   { x: -2.2, z: 11.5 },
   { x: 0.2, z: 13.2 }
 ];
+/* PvP 出生点：四个方向，远离中央交战区；复活时优先选离其他玩家最远的点 */
+const PVP_SPAWNS = [
+  { x: 0, z: 50 },
+  { x: 0, z: -50 },
+  { x: -50, z: 0 },
+  { x: 50, z: 0 }
+];
+const pvpState = {
+  target: PVP_TARGET_KILLS,
+  scores: [],
+  winner: null,
+  ended: false,
+  hudCache: ''
+};
+function lanLocalActorId() {
+  if (NET.active && NET.role === 'guest' && isPvpMode()) return NET.selfId || 'guest:0';
+  return 'host';
+}
+function pvpSpawnBySlot(index) {
+  const i = ((Number(index) || 0) % PVP_SPAWNS.length + PVP_SPAWNS.length) % PVP_SPAWNS.length;
+  return PVP_SPAWNS[i];
+}
+function pvpActorPos(id) {
+  if (id === 'host') return { x: player.pos.x, y: player.pos.y, z: player.pos.z };
+  const r = NET.remote.get(id);
+  if (!r) return null;
+  return { x: r.target.x, y: r.target.y, z: r.target.z };
+}
+function pvpDistanceBetween(a, b) {
+  const pa = pvpActorPos(a), pb = pvpActorPos(b);
+  if (!pa || !pb) return 30;
+  return Math.hypot(pa.x - pb.x, pa.y - pb.y, pa.z - pb.z);
+}
+function pvpPickSpawn() {
+  const selfId = lanLocalActorId();
+  const others = lanActors().filter(a => a && a.id !== selfId);
+  let best = PVP_SPAWNS[0], bestMin = -1;
+  for (const sp of PVP_SPAWNS) {
+    let minD = 999;
+    for (const a of others) {
+      minD = Math.min(minD, Math.hypot(a.x - sp.x, a.z - sp.z));
+    }
+    if (minD > bestMin) { bestMin = minD; best = sp; }
+  }
+  return best;
+}
+function pvpRebuildScores() {
+  if (!(NET.active && NET.role === 'host')) { pvpState.scores = []; return; }
+  const list = [];
+  for (const p of (NET.roomPlayers || [])) {
+    if (!p || !p.id) continue;
+    if (p.id === 'host' || p.role === 'host') list.push({ id: 'host', name: p.name || NET.name || '主机', kills: 0 });
+    else list.push({ id: p.id.startsWith('guest:') ? p.id : ('guest:' + p.id), name: p.name || '玩家', kills: 0 });
+  }
+  if (!list.some(x => x.id === 'host')) list.unshift({ id: 'host', name: NET.name || '主机', kills: 0 });
+  for (const [id, r] of NET.remote) {
+    if (!r || r.isHost) continue;
+    if (!list.some(x => x.id === id)) list.push({ id, name: r.name || '玩家', kills: 0 });
+  }
+  pvpState.scores = list;
+}
 const LAN_GUN_SAMPLES = {
   ak47: 'ak47', m4a1: 'm4', mp5: 'mp5', spas12: 'shotgun',
   awp: 'sniper', rm277: 'rm277', pistol: 'pistol'
@@ -12175,6 +13100,11 @@ let lastLanRemoteShotSoundAt = 0;
 
 function lanApplyPlayersMeta(players, youId) {
   const list = Array.isArray(players) ? players : [];
+  NET.roomPlayers = list.map(p => ({
+    id: p.role === 'host' ? 'host' : ('guest:' + p.id),
+    name: p.name || (p.role === 'host' ? '主机' : '玩家'),
+    role: p.role
+  }));
   const host = list.find(p => p && p.role === 'host');
   if (host) NET.hostId = host.id;
   if (youId !== undefined && youId !== null) {
@@ -12184,13 +13114,18 @@ function lanApplyPlayersMeta(players, youId) {
       const guests = list.filter(p => p && p.role === 'guest');
       const gIdx = Math.max(0, guests.findIndex(p => p.id === NET.clientId));
       NET.spawn = LAN_SPAWNS[(1 + gIdx) % LAN_SPAWNS.length];
+      NET.pvpSlot = 1 + gIdx;
     } else {
       NET.selfId = 'host';
+      NET.pvpSlot = 0;
     }
   } else if (NET.role === 'guest' && NET.clientId) {
     const guests = list.filter(p => p && p.role === 'guest');
     const idx = guests.findIndex(p => p.id === NET.clientId);
-    if (idx >= 0) NET.spawn = LAN_SPAWNS[(1 + idx) % LAN_SPAWNS.length];
+    if (idx >= 0) {
+      NET.spawn = LAN_SPAWNS[(1 + idx) % LAN_SPAWNS.length];
+      NET.pvpSlot = 1 + idx;
+    }
   }
 }
 
@@ -12552,6 +13487,11 @@ function lanUpsertRemote(id, msg, opts = {}) {
     NET.remote.set(id, r);
   }
   if (msg.name) r.name = String(msg.name).slice(0, 16);
+  if (isPvpMode() && NET.role === 'host' && id && !isHost) {
+    const sc = pvpState.scores.find(x => x.id === id);
+    if (!sc) pvpState.scores.push({ id, name: r.name, kills: 0 });
+    else if (msg.name) sc.name = r.name;
+  }
   r.isHost = isHost;
   r.target.x = Number(msg.x) || 0;
   r.target.y = Number(msg.y) || 1.7;
@@ -12760,12 +13700,22 @@ function lanSenderKey(from) {
 /* ---------- 多玩家战斗目标 ---------- */
 function lanActors() {
   const list = [];
+  const localId = lanLocalActorId();
   if (state.running && state.health > 0 && !NET.downed) {
-    list.push({ id: 'host', x: player.pos.x, y: player.pos.y, z: player.pos.z, hp: state.health, yaw, crouch: crouchBlend });
+    list.push({ id: localId, x: player.pos.x, y: player.pos.y, z: player.pos.z, hp: state.health, yaw, crouch: crouchBlend });
   }
   if (NET.active && NET.role === 'host') {
     for (const [id, r] of NET.remote) {
       if (r.isHost) continue;
+      if (!r.alive || r.hp <= 0) continue;
+      list.push({
+        id, x: r.target.x, y: r.target.y, z: r.target.z, hp: r.hp,
+        yaw: r.target.yaw || 0, crouch: (r.anim && r.anim.crouch) ? 1 : 0
+      });
+    }
+  } else if (NET.active && NET.role === 'guest' && isPvpMode()) {
+    // PvP：客人端也要能检测自己子弹是否命中主机 / 其他客人
+    for (const [id, r] of NET.remote) {
       if (!r.alive || r.hp <= 0) continue;
       list.push({
         id, x: r.target.x, y: r.target.y, z: r.target.z, hp: r.hp,
@@ -12818,6 +13768,107 @@ function lanDamageActor(id, amount, cause, part = null) {
   }
 }
 
+/* ---------- PvP 死斗：主机权威伤害 / 击杀 / 结算 ---------- */
+function pvpResolveHit(attackerId, targetId, weaponId, part, dist) {
+  if (!(NET.active && NET.role === 'host') || !isPvpMode() || pvpState.ended) return null;
+  if (!attackerId || !targetId || attackerId === targetId) return null;
+  const dmg = pvpCalcDamage(weaponId, part, dist);
+  const attacker = pvpState.scores.find(sc => sc.id === attackerId);
+  let killed = false;
+  if (targetId === 'host') {
+    if (state.health <= 0 || NET.downed) return null;
+    damagePlayer(dmg, { cause: 'pvp', part: part || '', attacker: attackerId, attackerName: attacker ? attacker.name : '' });
+    killed = state.health <= 0;
+    if (attackerId === 'host') runStats.damageDealt += dmg;
+  } else {
+    const r = NET.remote.get(targetId);
+    if (!r || !r.alive || r.hp <= 0) return null;
+    r.hp = Math.max(0, r.hp - dmg);
+    r.maxHp = r.maxHp || PVP_MAX_HP;
+    lanUpdateRemoteHpBar(r);
+    if (attackerId === 'host') runStats.damageDealt += dmg;
+    if (r.connId) NET.send({
+      type: 'pvpDamage', to: r.connId, amount: dmg, part: part || '',
+      attacker: attackerId, attackerName: attacker ? attacker.name : ''
+    });
+    killed = r.hp <= 0;
+    if (killed) lanSetRemoteAlive(r, false);
+  }
+  if (killed) pvpRegisterKill(attackerId, targetId);
+  return { damage: dmg, killed, targetId: targetId };
+}
+function pvpRegisterKill(attackerId, victimId) {
+  if (!(NET.active && NET.role === 'host') || pvpState.ended) return;
+  const sc = pvpState.scores.find(x => x.id === attackerId);
+  if (!sc) return;
+  sc.kills += 1;
+  if (sc.kills >= pvpState.target) {
+    pvpState.ended = true;
+    pvpState.winner = attackerId;
+    if (NET.connected) NET.send({ type: 'pvpEnd', winnerId: attackerId, scores: pvpState.scores });
+    showPvpResult(attackerId);
+  } else {
+    pvpState.hudCache = '';
+    updatePvpHud();
+  }
+}
+function showPvpResult(winnerId) {
+  if (grenadeAiming) endGrenadeAim(false);
+  NET.downed = false;
+  NET.respawnT = 0;
+  hideDownOverlay();
+  state.running = false;
+  paused = false;
+  stopAmbientMusic();
+  input.shooting = false;
+  input.firePending = false;
+  setAim(false);
+  resetGyroReference();
+  input.jump = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.body.classList.remove('in-game');
+  document.body.classList.remove('pvp-mode');
+  const localId = lanLocalActorId();
+  const won = localId === winnerId;
+  const scores = (pvpState.scores || []).slice().sort((a, b) => (b.kills || 0) - (a.kills || 0));
+  const winner = scores.find(x => x.id === winnerId);
+  const titleEl = document.getElementById('gameoverTitle');
+  if (titleEl) {
+    titleEl.textContent = '对 局 结 束';
+    titleEl.classList.toggle('victory-title', won);
+  }
+  const rankEl = document.getElementById('finalRank');
+  if (rankEl) rankEl.textContent = won ? '胜' : '败';
+  const statsEl = document.getElementById('gameoverStats');
+  if (statsEl) {
+    const rows = [
+      `<div class="go-stat wide"><span>胜者</span><b>${lanEscapeHtml(winner ? winner.name : '—')}${winner && winner.id === localId ? '（你）' : ''}</b></div>`,
+      `<div class="go-stat wide"><span>目标</span><b>${pvpState.target} 杀</b></div>`
+    ];
+    for (const sc of scores) {
+      rows.push(`<div class="go-stat"><span>${lanEscapeHtml(sc.name || '玩家')}${sc.id === localId ? '（你）' : ''}</span><b>${Math.max(0, sc.kills || 0)}</b></div>`);
+    }
+    statsEl.innerHTML = rows.join('');
+  }
+  const retryBtn = document.getElementById('retryBtn');
+  if (retryBtn) {
+    if (NET.active && NET.role === 'guest') {
+      retryBtn.textContent = '等待房主重开';
+      retryBtn.disabled = true;
+    } else {
+      retryBtn.textContent = NET.active && NET.role === 'host' ? '再来一局（全队）' : '再来一局';
+      retryBtn.disabled = false;
+    }
+  }
+  const changeLoadoutBtn = document.getElementById('changeLoadoutBtn');
+  if (changeLoadoutBtn) changeLoadoutBtn.style.display = 'none';
+  const goMenuBtn = document.getElementById('gameoverMenuBtn');
+  if (goMenuBtn) goMenuBtn.textContent = NET.active ? '退出房间' : '返回主菜单';
+  const go = document.getElementById('gameoverScreen');
+  if (go) go.classList.remove('hide');
+  updatePvpHud();
+}
+
 /* ---------- 本地阵亡 / 重新部署 ---------- */
 function showDownOverlay() {
   const el = document.getElementById('downOverlay');
@@ -12861,11 +13912,21 @@ function lanRespawnLocal() {
   NET.downed = false;
   NET.respawnT = 0;
   hideDownOverlay();
-  state.health = state.maxHealth;
-  const sp = (NET.role === 'guest' && NET.spawn) ? NET.spawn : LAN_SPAWNS[0];
+  const pvp = isPvpMode();
+  if (pvp) {
+    state.maxHealth = PVP_MAX_HP;
+    state.health = PVP_MAX_HP;
+    state.grenades = 0;
+    setLoadout(selectedPrimary);
+    resetWeaponVisual();
+  } else {
+    state.health = state.maxHealth;
+  }
+  const sp = pvp ? pvpPickSpawn() : ((NET.role === 'guest' && NET.spawn) ? NET.spawn : LAN_SPAWNS[0]);
   player.pos.set(sp.x, 1.7, sp.z);
   player.vel.set(0, 0, 0);
-  yaw = 0; pitch = 0; recoilPitch = 0; recoilYaw = 0;
+  yaw = pvp ? Math.atan2(sp.x, sp.z) : 0;
+  pitch = 0; recoilPitch = 0; recoilYaw = 0;
   player.onGround = true;
   if (gunGroup) gunGroup.visible = true;
   if (camera) camera.position.set(player.pos.x, player.pos.y, player.pos.z);
@@ -12940,6 +14001,38 @@ function lanRenderTeamHud() {
     lanHudHtmlCache = html;
   }
   el.classList.remove('hide');
+}
+
+function updatePvpHud() {
+  const el = document.getElementById('pvpHud');
+  const listEl = document.getElementById('pvpList');
+  const targetEl = document.getElementById('pvpTarget');
+  if (!el || !listEl) return;
+  const show = isPvpMode() && NET.active && state.running;
+  el.classList.toggle('hide', !show);
+  if (!show) return;
+  if (targetEl) targetEl.textContent = `${pvpState.target} 杀`;
+  const selfId = lanLocalActorId();
+  const aliveMap = new Map();
+  if (NET.role === 'host') {
+    aliveMap.set('host', state.health > 0 && !NET.downed);
+    for (const [id, r] of NET.remote) aliveMap.set(id, !!r.alive && r.hp > 0);
+  } else {
+    for (const t of (NET.teamList || [])) aliveMap.set(t.id, !!t.alive);
+    aliveMap.set(selfId, state.health > 0 && !NET.downed);
+  }
+  const rows = (pvpState.scores || []).slice().sort((a, b) => (b.kills || 0) - (a.kills || 0) || String(a.name).localeCompare(String(b.name)));
+  const html = rows.map((sc, i) => {
+    const alive = aliveMap.has(sc.id) ? aliveMap.get(sc.id) : true;
+    return `<div class="pvp-row${sc.id === selfId ? ' self' : ''}${alive ? '' : ' down'}">` +
+      `<span class="pvp-rank">${i + 1}</span>` +
+      `<span class="pvp-name">${lanEscapeHtml(sc.name || '玩家')}${sc.id === selfId ? '<em>你</em>' : ''}</span>` +
+      `<b class="pvp-kills">${Math.max(0, sc.kills || 0)}</b></div>`;
+  }).join('');
+  if (html !== pvpState.hudCache) {
+    listEl.innerHTML = html;
+    pvpState.hudCache = html;
+  }
 }
 
 function lanSpawnProxy(ed) {
@@ -13041,6 +14134,13 @@ function lanApplySnapshot(msg) {
   }
   NET.teamList = team;
 
+  if (msg.pvp) {
+    pvpState.target = msg.pvp.target || PVP_TARGET_KILLS;
+    if (Array.isArray(msg.pvp.scores)) pvpState.scores = msg.pvp.scores.map(sc => ({ ...sc }));
+    pvpState.hudCache = '';
+    updatePvpHud();
+  }
+
   // 远端玩家模型（主机 + 其他客人）
   const seenPlayers = new Set();
   if (msg.host) {
@@ -13138,6 +14238,10 @@ function lanSendSnapshot() {
       }
     },
     players: [],
+    pvp: isPvpMode() ? {
+      target: pvpState.target,
+      scores: (pvpState.scores || []).map(sc => ({ id: sc.id, name: sc.name, kills: sc.kills || 0 }))
+    } : null,
     wave: state.wave,
     score: state.score,
     kills: state.kills,
@@ -13283,6 +14387,7 @@ function lanDisconnectToSolo() {
   NET.downed = false;
   NET.respawnT = 0;
   NET.teamList = [];
+  NET.roomPlayers = [];
   lanClearRemotes();
   lanClearBulletFx();
   hideDownOverlay();
@@ -13332,7 +14437,7 @@ function lanTick(dt) {
   if (NET.downed) {
     NET.respawnT -= dt;
     lanUpdateDownOverlay();
-    if (NET.role === 'host' && NET.remote.size === 0) { gameOver(); return; }
+    if (NET.role === 'host' && NET.remote.size === 0 && !isPvpMode()) { gameOver(); return; }
     if (NET.respawnT <= 0) lanRespawnLocal();
   }
 
@@ -13563,6 +14668,7 @@ window.addEventListener('orientationchange', () => setTimeout(onResize, 220));
 const overlayEl = document.getElementById('overlay');
 
 function startGame() {
+  const pvp = isPvpMode();
   if (grenadeAiming) endGrenadeAim(false);
   initAudio();
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
@@ -13580,6 +14686,7 @@ function startGame() {
   yaw = 0;
   pitch = 0;
   document.body.classList.add('in-game');
+  document.body.classList.toggle('pvp-mode', pvp);
   clearEnemies();
   clearProjectiles();
   clearPickups();
@@ -13587,6 +14694,10 @@ function startGame() {
   clearBullets();
   clearEnemyBullets();
   clearDamageTexts();
+  if (pvp) {
+    const wb = document.getElementById('waveBanner');
+    if (wb) wb.classList.remove('show');
+  }
   resetRunStats();
   adsBlend = 0;
   if (gunGroup) gunGroup.visible = true;
@@ -13602,12 +14713,18 @@ function startGame() {
   state.score = 0;
   state.kills = 0;
   state.wave = 0;
-  state.maxHealth = 150;
-  if (enemyModelLoadFailed) {
+  state.maxHealth = pvp ? PVP_MAX_HP : 150;
+  if (enemyModelLoadFailed && !pvp) {
     showHealToast('swat.glb 未加载：请检查敌人模型文件');
   }
-  state.health = 150;
-  state.grenades = 3;
+  state.health = state.maxHealth;
+  state.grenades = pvp ? 0 : 3;
+  pvpState.target = PVP_TARGET_KILLS;
+  pvpState.winner = null;
+  pvpState.ended = false;
+  pvpState.hudCache = '';
+  if (pvp) pvpRebuildScores();
+  else pvpState.scores = [];
   state.grenadeCooldown = 0;
   dashTimer = 0;
   dashCooldown = 0;
@@ -14125,6 +15242,14 @@ const changeLoadoutBtn = document.getElementById('changeLoadoutBtn');
 const gameoverMenuBtn = document.getElementById('gameoverMenuBtn');
 const helpCloseBtn = document.getElementById('helpCloseBtn');
 const menuTasksBtn = document.getElementById('menuTasksBtn');
+const menuAccountBtn = document.getElementById('menuAccountBtn');
+const accountCloseBtn = document.getElementById('accountCloseBtn');
+const accountLoginBtn = document.getElementById('accountLoginBtn');
+const accountRegisterBtn = document.getElementById('accountRegisterBtn');
+const accountSyncBtn = document.getElementById('accountSyncBtn');
+const accountPullBtn = document.getElementById('accountPullBtn');
+const accountLogoutBtn = document.getElementById('accountLogoutBtn');
+const accountPassEl = document.getElementById('accountPass');
 const tasksBackBtn = document.getElementById('tasksBackBtn');
 const dailyListEl = document.getElementById('dailyList');
 const weaponDetailEl = document.getElementById('weaponDetail');
@@ -14136,6 +15261,14 @@ const layoutSaveBtn = document.getElementById('layoutSaveBtn');
 if (menuStartBtn) menuStartBtn.addEventListener('click', openDeployScreen);
 if (menuLoadoutBtn) menuLoadoutBtn.addEventListener('click', openArmoryScreen);
 if (menuTasksBtn) menuTasksBtn.addEventListener('click', openTasksScreen);
+if (menuAccountBtn) menuAccountBtn.addEventListener('click', openAccountScreen);
+if (accountCloseBtn) accountCloseBtn.addEventListener('click', goMainMenu);
+if (accountLoginBtn) accountLoginBtn.addEventListener('click', cloudLogin);
+if (accountRegisterBtn) accountRegisterBtn.addEventListener('click', cloudRegister);
+if (accountSyncBtn) accountSyncBtn.addEventListener('click', cloudSyncNow);
+if (accountPullBtn) accountPullBtn.addEventListener('click', cloudPullNow);
+if (accountLogoutBtn) accountLogoutBtn.addEventListener('click', cloudLogout);
+if (accountPassEl) accountPassEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cloudLogin(); } });
 if (tasksBackBtn) tasksBackBtn.addEventListener('click', goMainMenu);
 if (startBackBtn) startBackBtn.addEventListener('click', goMainMenu);
 if (armoryBackBtn) armoryBackBtn.addEventListener('click', goMainMenu);
@@ -14146,6 +15279,12 @@ if (armoryCatsEl) armoryCatsEl.addEventListener('click', e => {
   renderLoadoutList();
 });
 if (deployStartBtn) deployStartBtn.addEventListener('click', () => {
+  if (isPvpMode()) {
+    updateDeployOptions();
+    lanOpenPanel();
+    lanSetStatus('小队死斗需要 2–4 人：创建房间后等朋友加入，再点“开始作战”');
+    return;
+  }
   // 从联机房间切回单机时，先离开房间，避免继续接收主机快照 / 残留队友模型
   lanDisconnectToSolo();
   startGame();
@@ -14189,9 +15328,16 @@ if (weaponDetailEl) weaponDetailEl.addEventListener('click', e => {
 document.querySelectorAll('[data-playmode]').forEach(b => {
   b.addEventListener('click', () => {
     if (!PLAY_MODES[b.dataset.playmode]) return;
+    const prevMap = profile.map;
     profile.playMode = b.dataset.playmode;
+    ensureMapForPlayMode();
     saveProfile();
+    if (profile.map !== prevMap) {
+      buildArena(profile.map);
+      applySceneTheme(profile.theme);
+    }
     updateDeployOptions();
+    updateStartLoadoutSummary();
     showMetaToast(`玩法：${PLAY_MODES[profile.playMode].name}`);
   });
 });
@@ -14243,7 +15389,11 @@ applySceneTheme(profile.theme);
 setLoadout(selectedPrimary);
 updateFirstPersonRig();
 renderLoadoutList();
+renderMapPreviews();
+updateDeployOptions();
+updateStartLoadoutSummary();
 updateUI();
+cloudInit();
 requestAnimationFrame(animate);
 </script>
 </body>
