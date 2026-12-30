@@ -65,6 +65,17 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
   backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
 }
 #perfHud.hide{display:none;}
+#netHud{
+  position:fixed;left:calc(14px + env(safe-area-inset-left));top:132px;z-index:13;
+  font:10px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#d7e8ff;
+  background:rgba(10,16,24,.62);border:1px solid rgba(120,180,255,.28);border-radius:7px;
+  padding:3px 7px;pointer-events:none;white-space:pre;letter-spacing:.3px;
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+}
+#netHud.hide{display:none;}
+#netHud.warn{color:#ffd38a;border-color:rgba(255,170,80,.55);background:rgba(40,18,6,.82);}
+#netHud.bad{color:#ff9a8a;border-color:rgba(255,90,70,.6);background:rgba(48,8,6,.86);}
+@media (orientation: landscape){ #netHud{top:118px;} }
 @media (orientation: landscape){
   #perfHud{top:92px;}
 }
@@ -1301,6 +1312,10 @@ body.layout-editing #dashBtn:active,body.layout-editing #grenadeBtn:active{trans
 .lan-row input{flex:1;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid rgba(229,184,118,.35);background:#1e1b13;color:#e5e1d7;font-size:12px;font-family:inherit;outline:none;}
 .lan-row input:focus{border-color:#dea550;}
 .lan-row input.lan-port{flex:0 0 76px;}
+.lan-row .lan-mini-btn{flex:0 0 auto;padding:6px 10px;font-size:10px;border-radius:8px;border:1px solid rgba(229,184,118,.45);background:rgba(42,35,22,.9);color:#f0d6a2;cursor:pointer;white-space:nowrap;letter-spacing:1px;}
+.lan-row .lan-mini-btn:active{transform:translateY(1px);}
+#lanInviteRow input{font-size:10px;color:#cfe3ff;}
+.lan-row input[readonly]{opacity:.92;}
 .lan-actions{display:flex;gap:8px;justify-content:center;margin:10px 0 4px;flex-wrap:wrap;}
 .lan-status{font-size:11px;color:#e1ad60;margin:8px 0;min-height:16px;letter-spacing:1px;}
 .lan-share{font-size:10px;color:#e4b672;margin:2px 0 4px;letter-spacing:.5px;text-align:center;line-height:1.5;word-break:break-all;}
@@ -1733,6 +1748,7 @@ body.pvp-mode #grenadeBtn{display:none!important;}
   <div id="hitmarker"><span class="hm-ring"></span><span class="hm-label">击杀</span></div>
   <div id="pelletRing"></div>
   <div id="perfHud" class="hide"></div>
+  <div id="netHud" class="hide"></div>
 
   <div id="hudTop">
     <div id="hudStats">
@@ -1946,7 +1962,7 @@ body.pvp-mode #grenadeBtn{display:none!important;}
     <button type="button" id="exportCfgBtn">导出设置 / 布局</button>
     <button type="button" id="importCfgBtn">导入设置 / 布局</button>
   </div>
-    <div class="set-note" style="opacity:.55;font-size:10px;margin-top:6px;">版本 v59 · PVP 联机入口 / 快捷配装 / 账号云存档</div>
+    <div class="set-note" style="opacity:.55;font-size:10px;margin-top:6px;">版本 v64 · 夜枭削弱（方案A）/ 联机与特效修复</div>
   </div>
   <button id="setClose" class="set-close">完 成</button>
 </div>
@@ -2023,7 +2039,7 @@ body.pvp-mode #grenadeBtn{display:none!important;}
       </button>
       <button type="button" class="mode-card" data-playmode="bossrush">
         <span class="mc-art mc-art-bossrush"></span>
-        <span class="mc-text"><b>首领连战</b><small>三连首领 · 硬碰硬</small></span>
+        <span class="mc-text"><b>首领连战</b><small>四连首领 · 硬碰硬</small></span>
         <span class="mc-tag">PVE</span>
       </button>
     </div>
@@ -2174,6 +2190,20 @@ body.pvp-mode #grenadeBtn{display:none!important;}
     <div class="lan-row">
       <label for="lanName">昵称</label>
       <input id="lanName" type="text" value="玩家" maxlength="16" autocomplete="off">
+    </div>
+    <div class="lan-row">
+      <label for="lanPass">房间密码</label>
+      <input id="lanPass" type="text" maxlength="16" placeholder="可选；创建/加入时使用" autocomplete="off">
+    </div>
+    <div class="lan-row">
+      <label for="lanRoomInput">房间号</label>
+      <input id="lanRoomInput" type="text" maxlength="4" placeholder="4 位房间号 / 邀请链接自动填入" autocomplete="off" style="text-transform:uppercase">
+      <button id="lanJoinBtn" class="lan-mini-btn" type="button">加入</button>
+    </div>
+    <div class="lan-row" id="lanInviteRow" style="display:none">
+      <label for="lanInviteUrl">邀请链接</label>
+      <input id="lanInviteUrl" type="text" readonly autocomplete="off">
+      <button id="lanCopyInviteBtn" class="lan-mini-btn" type="button">复制</button>
     </div>
     <div id="lanModeBanner" class="lan-mode-banner">
       <span class="lmb-art"></span>
@@ -2366,7 +2396,7 @@ let allyAssetsReady = false;
    ========================================================= */
 function initPWA() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js?v=59', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=64', { updateViaCache: 'none' })
       .then(reg => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {
@@ -2733,10 +2763,11 @@ const MODE_DEFS = {
 };
 const PLAY_MODES = {
   survival: { name: '防线生存', desc: '无限波次 · 守住防线' },
-  bossrush: { name: '首领连战', desc: '连续击败 3 个首领' },
+  bossrush: { name: '首领连战', desc: '连续击败 4 个首领' },
   pvp: { name: '小队死斗', desc: '2–4 人 · 先到 15 杀获胜', pvp: true }
 };
-const BOSS_RUSH_ROUNDS = 3;
+const BOSS_RUSH_ROUNDS = 4;
+const BOSS_ORDER = ['boss_warden', 'boss_owl', 'boss_furnace', 'boss'];
 const PVP_TARGET_KILLS = 15;
 const PVP_MAX_HP = 100;
 
@@ -5952,7 +5983,7 @@ const WEAPON_DEFS = {
     spreadBase: 0.0032, spreadMove: 0.0115, spreadAir: 0.021, spreadBloomMax: 0.008,
     adsSpreadMult: 0.32, bloomStep: 0.16, bloomRecover: 1.6,
     pellets: 1, pelletSpread: 0, auto: true,
-    recoilV: 0.019, recoilH: 0.008, sound: 'ak', muzzleScale: 1.0, headMult: 2.0, stomachMult: 1.15, adsFov: 56,
+    recoilV: 0.019, recoilH: 0.008, sound: 'ak', muzzleScale: 1.0, headMult: 2.0, stomachMult: 0.9, adsFov: 56,
     pvpDamage: 37, falloffStart: 22, falloffEnd: 55, falloffMin: 0.70,
     desc: '40发 · 600RPM · 均衡'
   },
@@ -5962,7 +5993,7 @@ const WEAPON_DEFS = {
     spreadBase: 0.0026, spreadMove: 0.0095, spreadAir: 0.018, spreadBloomMax: 0.006,
     adsSpreadMult: 0.30, bloomStep: 0.13, bloomRecover: 1.7,
     pellets: 1, pelletSpread: 0, auto: true,
-    recoilV: 0.014, recoilH: 0.006, sound: 'm4', muzzleScale: 0.95, headMult: 1.75, stomachMult: 1.10, adsFov: 57,
+    recoilV: 0.014, recoilH: 0.006, sound: 'm4', muzzleScale: 0.95, headMult: 1.75, stomachMult: 0.9, adsFov: 57,
     pvpDamage: 34, falloffStart: 26, falloffEnd: 60, falloffMin: 0.72,
     desc: '30发 · 750RPM · 低后坐'
   },
@@ -5972,7 +6003,7 @@ const WEAPON_DEFS = {
     spreadBase: 0.0042, spreadMove: 0.0075, spreadAir: 0.015, spreadBloomMax: 0.007,
     adsSpreadMult: 0.50, bloomStep: 0.12, bloomRecover: 2.0,
     pellets: 1, pelletSpread: 0, auto: true,
-    recoilV: 0.010, recoilH: 0.009, sound: 'mp5', muzzleScale: 0.8, headMult: 1.5, stomachMult: 1.05, adsFov: 58,
+    recoilV: 0.010, recoilH: 0.009, sound: 'mp5', muzzleScale: 0.8, headMult: 1.5, stomachMult: 0.9, adsFov: 58,
     pvpDamage: 26, falloffStart: 12, falloffEnd: 35, falloffMin: 0.55,
     desc: '30发 · 900RPM · 高射速'
   },
@@ -5982,7 +6013,7 @@ const WEAPON_DEFS = {
     spreadBase: 0.004, spreadMove: 0.010, spreadAir: 0.020, spreadBloomMax: 0.004,
     adsSpreadMult: 0.72, bloomStep: 0.45, bloomRecover: 1.2,
     pellets: 8, pelletSpread: 0.060, auto: false,
-    recoilV: 0.05, recoilH: 0.018, sound: 'shotgun', muzzleScale: 1.35, headMult: 1.3, stomachMult: 1.0, adsFov: 62,
+    recoilV: 0.05, recoilH: 0.018, sound: 'shotgun', muzzleScale: 1.35, headMult: 1.3, stomachMult: 0.9, adsFov: 62,
     pvpDamage: 15, falloffStart: 6, falloffEnd: 22, falloffMin: 0.35,
     desc: '7发 · 8弹丸 · 近战爆发'
   },
@@ -5993,7 +6024,7 @@ const WEAPON_DEFS = {
     adsSpreadMult: 0.05, bloomStep: 0.45, bloomRecover: 0.9,
     pellets: 1, pelletSpread: 0, auto: false,
     recoilV: 0.055, recoilH: 0.015, sound: 'sniper', muzzleScale: 1.45,
-    pvpDamage: 100, falloffStart: 120, falloffEnd: 200, falloffMin: 0.95, stomachMult: 1.35,
+    pvpDamage: 100, falloffStart: 120, falloffEnd: 200, falloffMin: 0.95, stomachMult: 0.9,
     desc: '5发 · 120伤害 · 精准', adsFov: 34, headMult: 2.5
   },
   rm277: {
@@ -6002,7 +6033,7 @@ const WEAPON_DEFS = {
     spreadBase: 0.0028, spreadMove: 0.0105, spreadAir: 0.020, spreadBloomMax: 0.005,
     adsSpreadMult: 0.32, bloomStep: 0.15, bloomRecover: 1.55,
     pellets: 1, pelletSpread: 0, auto: true,
-    recoilV: 0.017, recoilH: 0.007, sound: 'rm277', muzzleScale: 1.05, headMult: 1.85, stomachMult: 1.12, adsFov: 42,
+    recoilV: 0.017, recoilH: 0.007, sound: 'rm277', muzzleScale: 1.05, headMult: 1.85, stomachMult: 1.0, adsFov: 42,
     pvpDamage: 40, falloffStart: 38, falloffEnd: 85, falloffMin: 0.80,
     desc: '30发 · 6.8mm · 无托步枪'
   },
@@ -6012,7 +6043,7 @@ const WEAPON_DEFS = {
     spreadBase: 0.0055, spreadMove: 0.012, spreadAir: 0.022, spreadBloomMax: 0.009,
     adsSpreadMult: 0.45, bloomStep: 0.28, bloomRecover: 1.9,
     pellets: 1, pelletSpread: 0, auto: false,
-    recoilV: 0.022, recoilH: 0.01, sound: 'pistol', muzzleScale: 0.75, headMult: 2.0, stomachMult: 1.08, adsFov: 58,
+    recoilV: 0.022, recoilH: 0.01, sound: 'pistol', muzzleScale: 0.75, headMult: 2.0, stomachMult: 0.9, adsFov: 58,
     pvpDamage: 45, falloffStart: 10, falloffEnd: 32, falloffMin: 0.50,
     desc: '12发 · 副武器 · 快速切换'
   }
@@ -6254,6 +6285,26 @@ const NET = {
   pingMs: null,
   lastPing: 0,
   started: false,
+  pid: 0,               // 跨重连稳定的玩家 ID（服务端沿用）
+  pass: '',             // 房间密码（创建/加入时）
+  hostKey: '',          // 主机重连凭证
+  hostOffline: false,   // 客人侧：主机暂时掉线，等待重连
+  hostGraceMs: 0,
+  hostOfflineUntil: 0,
+  manualClose: false,   // 主动离开/切单机时不触发自动重连
+  reconnecting: false,
+  reconnectAttempts: 0,
+  reconnectTimer: null,
+  reconnectResolve: null,
+  lastRecvAt: 0,
+  snapSeq: 0,
+  stateSeq: 0,
+  rxSeq: 0, rxRecv: 0, rxLost: 0,
+  lossPct: 0,
+  snapInterval: 66,     // 自适应快照间隔（约 15–17Hz，高延迟/丢包时降为 10Hz）
+  lastAdaptAt: 0,
+  reconnectNotice: '',
+  pvpGuard: new Map(),  // PvP 主机侧防改包校验状态（射速令牌桶 / 弹药 / 限频）
   send(obj) {
     if (this.ws && this.ws.readyState === 1) {
       try { this.ws.send(JSON.stringify(obj)); return true; } catch (e) {}
@@ -6261,6 +6312,19 @@ const NET = {
     return false;
   }
 };
+/* 跨重连稳定的玩家 ID：放 sessionStorage，切后台/掉线重连沿用同一个 id */
+(function initNetPid() {
+  try {
+    let pid = Number(sessionStorage.getItem('neon_pid')) || 0;
+    if (!(pid > 100000000 && pid < 2000000000)) {
+      pid = 100000000 + Math.floor(Math.random() * 800000000);
+      try { sessionStorage.setItem('neon_pid', String(pid)); } catch (e) { /* 忽略 */ }
+    }
+    NET.pid = pid;
+  } catch (e) {
+    NET.pid = 100000000 + Math.floor(Math.random() * 800000000);
+  }
+})();
 let nextEnemyNetId = 1;
 
 function setAim(v) {
@@ -6324,8 +6388,21 @@ function playSample(key, volume = 1, rate = 1, bus = null, opts = {}) {
   }
   node.connect(g);
   g.connect(bus || masterGain);
-  src.start();
+  startAudioSource(src, opts);
   return true;
+}
+
+/* 统一处理起始偏移 / 截取时长（用于长音效截短，避免拖尾盖住其他声音） */
+function startAudioSource(src, opts = {}) {
+  const startAt = Math.max(0, Number(opts.startAt) || 0);
+  const dur = Number(opts.duration);
+  try {
+    if (dur > 0) src.start(0, startAt, dur);
+    else if (startAt > 0) src.start(0, startAt);
+    else src.start();
+  } catch (e) {
+    try { src.start(); } catch (err) { /* 忽略 */ }
+  }
 }
 
 function makeAudioPanner(pos, opts = {}) {
@@ -6387,7 +6464,7 @@ function playSampleAt(key, pos, volume = 1, rate = 1, opts = {}) {
   } else {
     g.connect(masterGain);
   }
-  src.start();
+  startAudioSource(src, opts);
   return true;
 }
 
@@ -7037,7 +7114,8 @@ function playEnemyGunshotSound(e) {
   const now = performance.now();
   if (now - lastEnemyGunshotAt < 55) return;
   lastEnemyGunshotAt = now;
-  const key = e && e.kind === 'boss' ? 'sniper' : (e && e.isElite ? 'rm277' : 'm4');
+  const wdef = e && e.enemyWeapon ? WEAPON_DEFS[e.enemyWeapon] : null;
+  const key = (wdef && wdef.sound) || (e && e.kind === 'boss' ? 'sniper' : (e && e.isElite ? 'rm277' : 'm4'));
   playSample(key, e && e.isBoss ? 0.46 : 0.32, rand(0.86, 0.98), masterGain);
 
   const t = audioCtx.currentTime;
@@ -7059,34 +7137,128 @@ function playPlayerDeathSound() {
   playSample('hurt3', 0.95, 0.70, masterGain);
 }
 
-function playExplosionSound() {
+/* 爆炸音效：使用新的 CC0 爆炸采样 + 干净低频冲击，去掉原先偏吵的宽带噪声层 */
+function playExplosionSound(pos, opts = {}) {
   if (!audioCtx) return;
   if (audioCtx.state === 'suspended') audioCtx.resume();
-  playSample('explosion', 0.95, rand(0.94, 1.06), masterGain);
-  const t = audioCtx.currentTime;
-  const n = audioCtx.createBufferSource();
-  n.buffer = noiseBuffer;
-  n.playbackRate.value = 0.75;
-  const lp = audioCtx.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.setValueAtTime(950, t);
-  lp.frequency.exponentialRampToValueAtTime(120, t + 0.36);
-  const g = audioCtx.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.42, t + 0.006);
-  g.gain.exponentialRampToValueAtTime(0.0005, t + 0.42);
-  n.connect(lp); lp.connect(g); g.connect(masterGain);
-  n.start(t); n.stop(t + 0.45);
+  const big = !!opts.big;
+  const far = pos ? Math.hypot(pos.x - player.pos.x, pos.z - player.pos.z) : 0;
+  const key = big
+    ? (Math.random() < 0.55 ? 'fx_explosion_big' : 'fx_explosion_chunky')
+    : ['fx_explosion_a', 'fx_explosion_b', 'fx_explosion_c'][randInt(0, 2)];
+  const rate = big ? rand(0.92, 1.0) : rand(0.94, 1.06);
+  const vol = big ? 0.95 : 0.82;
+  const lowpass = far > 28 ? 2400 : 6200;
+  const dur = big ? 2.7 : 1.75;
+  const aopts = { lowpass, highpass: 35, refDistance: 4.5, maxDistance: 100, rolloffFactor: 1.0, duration: dur };
+  if (pos) playSampleAt(key, pos, vol, rate, aopts);
+  else playSample(key, vol, rate, masterGain, aopts);
 
+  // 干净的低频冲击（短促、快速衰减，不叠长噪声，避免“嘈杂”）
+  const t = audioCtx.currentTime;
   const o = audioCtx.createOscillator();
   o.type = 'sine';
-  o.frequency.setValueAtTime(120, t);
-  o.frequency.exponentialRampToValueAtTime(36, t + 0.32);
+  o.frequency.setValueAtTime(big ? 64 : 78, t);
+  o.frequency.exponentialRampToValueAtTime(32, t + 0.26);
   const og = audioCtx.createGain();
-  og.gain.setValueAtTime(0.32, t);
-  og.gain.exponentialRampToValueAtTime(0.0005, t + 0.35);
+  og.gain.setValueAtTime(big ? 0.42 : 0.32, t);
+  og.gain.exponentialRampToValueAtTime(0.0004, t + 0.30);
   o.connect(og); og.connect(masterGain);
-  o.start(t); o.stop(t + 0.38);
+  o.start(t); o.stop(t + 0.33);
+
+  // 极轻的瞬态“裂开”声，避免纯电子味
+  const n = audioCtx.createBufferSource();
+  n.buffer = noiseBuffer;
+  n.playbackRate.value = 1.3;
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(1400, t);
+  bp.frequency.exponentialRampToValueAtTime(420, t + 0.12);
+  bp.Q.value = 0.9;
+  const ng = audioCtx.createGain();
+  ng.gain.setValueAtTime(0.0001, t);
+  ng.gain.exponentialRampToValueAtTime(0.10, t + 0.004);
+  ng.gain.exponentialRampToValueAtTime(0.0003, t + 0.16);
+  n.connect(bp); bp.connect(ng); ng.connect(masterGain);
+  n.start(t); n.stop(t + 0.18);
+}
+
+/* 震地/践踏音效：CC0 塌陷低频 + 撞击 + 短次低频冲击 */
+function playSlamSound(pos, opts = {}) {
+  if (!audioCtx) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const p = pos || { x: player.pos.x, y: 0.5, z: player.pos.z };
+  const p3 = p.isVector3 ? p : new THREE.Vector3(p.x || 0, p.y === undefined ? 0.6 : p.y, p.z || 0);
+  const strong = opts.strong !== false;
+  playSampleAt('fx_slam', p3, strong ? 0.92 : 0.7, rand(0.86, 0.95), {
+    lowpass: 1900, highpass: 28, duration: 1.7, refDistance: 4.0, maxDistance: 90, rolloffFactor: 1.05
+  });
+  playSampleAt('fx_slam_hit', p3, strong ? 0.78 : 0.55, rand(0.9, 1.02), {
+    lowpass: 3400, refDistance: 2.4, maxDistance: 65, rolloffFactor: 1.1
+  });
+  if (Math.random() < 0.7) {
+    playSampleAt('fx_slam_crack', p3, 0.45, rand(0.88, 1.05), {
+      lowpass: 4200, refDistance: 2.4, maxDistance: 55, rolloffFactor: 1.2
+    });
+  }
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(strong ? 52 : 60, t);
+  o.frequency.exponentialRampToValueAtTime(28, t + 0.34);
+  const og = audioCtx.createGain();
+  og.gain.setValueAtTime(strong ? 0.46 : 0.3, t);
+  og.gain.exponentialRampToValueAtTime(0.0004, t + 0.38);
+  o.connect(og); og.connect(masterGain);
+  o.start(t); o.stop(t + 0.42);
+}
+
+/* 燃烧弹落地/点燃音效：引信 + 点燃 */
+function playFireIgniteSound(pos) {
+  if (!audioCtx) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const p = pos || { x: player.pos.x, y: 0.4, z: player.pos.z };
+  const p3 = p.isVector3 ? p : new THREE.Vector3(p.x || 0, p.y === undefined ? 0.4 : p.y, p.z || 0);
+  playSampleAt('fx_fire_ignite', p3, 0.82, rand(0.92, 1.06), {
+    lowpass: 5200, refDistance: 2.5, maxDistance: 55, rolloffFactor: 1.15
+  });
+  playSampleAt('fx_explosion_c', p3, 0.35, 1.12, {
+    lowpass: 3400, refDistance: 3.0, maxDistance: 60, rolloffFactor: 1.1
+  });
+}
+
+/* 火焰区域循环音：返回 { stop() }；没有音频时返回 null */
+function createFireLoopSound(pos) {
+  if (!audioCtx || !soundBuffers['fx_fire_loop']) return null;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  try {
+    const src = audioCtx.createBufferSource();
+    src.buffer = soundBuffers['fx_fire_loop'];
+    src.loop = true;
+    src.playbackRate.value = rand(0.92, 1.05);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.20, audioCtx.currentTime + 0.25);
+    const panner = makeAudioPanner(pos, { refDistance: 2.6, maxDistance: 45, rolloffFactor: 1.25 });
+    src.connect(g);
+    if (panner) { g.connect(panner); panner.connect(masterGain); }
+    else g.connect(masterGain);
+    src.start();
+    let stopped = false;
+    return {
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        try {
+          const t = audioCtx.currentTime;
+          g.gain.cancelScheduledValues(t);
+          g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+          src.stop(t + 0.5);
+        } catch (e) { /* 忽略 */ }
+      }
+    };
+  } catch (e) { return null; }
 }
 
 function playKillSound() {
@@ -7234,7 +7406,7 @@ function playBossEntranceSound() {
   n.connect(bp); bp.connect(ng); ng.connect(masterGain);
   n.start(t); n.stop(t + 1.4);
 
-  playSample('explosion', 0.42, 0.6, masterGain, { lowpass: 520 });
+  playSample('fx_explosion_big', 0.5, 0.55, masterGain, { lowpass: 520, duration: 2.2 });
 }
 
 function playHealSound() {
@@ -7333,7 +7505,7 @@ for (let i = 0; i < 42; i++) {
   const mat = new THREE.MeshBasicMaterial({ color: 0xff3b6b });
   const m = new THREE.Mesh(eliteProjGeo, mat);
   m.visible = false;
-  m.userData = { life: 0, vel: new THREE.Vector3(), dmg: 12 };
+  m.userData = { life: 0, vel: new THREE.Vector3(), dmg: 12, weaponId: 'rm277' };
   scene.add(m);
   eliteProjPool.push(m);
 }
@@ -7368,7 +7540,7 @@ function updateEliteProjectiles(dt) {
     if (hitActor) {
       p.visible = false;
       p.userData.life = 0;
-      lanDamageActor(hitActor.id, Math.round(p.userData.dmg), 'projectile', hitPart);
+      lanDamageActor(hitActor.id, Math.round(p.userData.dmg), 'projectile', hitPart, p.userData.weaponId || 'rm277');
       spawnBurst(p.position.clone(), 0xff4477, 8, 4.5);
       continue;
     }
@@ -7453,7 +7625,7 @@ function clearEnemyBullets() {
   enemyBullets.length = 0;
 }
 
-function spawnEnemyBullet(origin, dir, speed, gravity, dmg) {
+function spawnEnemyBullet(origin, dir, speed, gravity, dmg, weaponId = null) {
   const mesh = new THREE.Mesh(enemyBulletGeo, enemyBulletMat);
   mesh.frustumCulled = false;
   mesh.position.copy(origin);
@@ -7462,12 +7634,14 @@ function spawnEnemyBullet(origin, dir, speed, gravity, dmg) {
   enemyBullets.push({
     id: nextEnemyBulletId++,
     pos: origin.clone(),
+    origin: origin.clone(),
     vel: dir.clone().multiplyScalar(speed),
     dir: dir.clone(),
     gravity,
     speed,
     life: 4.0,
     dmg,
+    weaponId,
     mesh
   });
 }
@@ -7516,7 +7690,10 @@ function updateEnemyBullets(dt) {
       if (h && h.t < hitT) { hitT = h.t; hitActor = a; hitPart = h.part; }
     }
     if (hitActor) {
-      lanDamageActor(hitActor.id, Math.round(b.dmg), 'bullet', hitPart);
+      const def = b.weaponId ? WEAPON_DEFS[b.weaponId] : null;
+      const falloff = def ? weaponFalloff(def, b.pos.distanceTo(b.origin || b.pos)) : 1;
+      const baseDmg = Math.max(1, Math.round((Number(b.dmg) || 0) * falloff));
+      lanDamageActor(hitActor.id, baseDmg, 'bullet', hitPart, b.weaponId);
       spawnBurst(b.pos.clone(), 0xff4a3a, 9, 5);
       scene.remove(b.mesh);
       enemyBullets.splice(i, 1);
@@ -7671,9 +7848,11 @@ const SHARED_ENEMY_GEOS = new Set([
   geomCore, geomCoreRing, geomGunBody, geomGunBarrel, geomGunMag, geomAntenna
 ]);
 
-function pickSpawnPoint() {
+function pickSpawnPoint(opts = {}) {
   let x, z, tries = 0;
-  const minDist = 26, maxDist = 44;
+  const minDist = opts.minDist !== undefined ? opts.minDist : 26;
+  const maxDist = opts.maxDist !== undefined ? opts.maxDist : 44;
+  const avoidDist = opts.avoidDist !== undefined ? opts.avoidDist : 20;
   const actors = (typeof lanActors === 'function') ? lanActors() : [];
   const base = actors.length ? actors[randInt(0, actors.length - 1)] : player.pos;
   do {
@@ -7686,7 +7865,7 @@ function pickSpawnPoint() {
     tries++;
   } while (tries < 40 && (
     obstacles.some(o => Math.abs(x - o.x) < o.hw + 1.4 && Math.abs(z - o.z) < o.hd + 1.4) ||
-    actors.some(a => Math.hypot(a.x - x, a.z - z) < 20)
+    actors.some(a => Math.hypot(a.x - x, a.z - z) < avoidDist)
   ));
   return { x, z };
 }
@@ -7707,25 +7886,38 @@ const ENEMY_KINDS = {
     emissive: 0, emissiveIntensity: 0
   },
   tank: {
-    name: '重装兵', hp: 230, scale: 1.7, speed: [1.0, 1.35],
+    name: '重甲兵', hp: 230, scale: 1.7, speed: [1.0, 1.35],
     attackRange: 2.4, attackCd: [1.3, 1.7], melee: [9, 15],
     ranged: false, armorColor: 0x7f8c9d, limbColor: 0x505b6a, headColor: 0x96a2b3,
     coreColor: 0x55c8ff, eyeColor: 0x66ccff, scoreValue: 220, bobRate: 4.5,
     emissive: 0x0a2035, emissiveIntensity: 0.25
   },
   ranged: {
-    name: '射手', hp: 95, scale: 1.2, speed: [1.45, 1.9],
+    name: '狙击兵', hp: 95, scale: 1.2, speed: [1.3, 1.7],
     attackRange: 2.05, attackCd: [1.0, 1.3], melee: [5, 8],
-    ranged: true, rangedCount: 1, rangedSpread: 0, rangedSpeed: [58, 72], rangedGravity: 6.0, rangedDmg: [5, 8],
-    rangedCd: [2.2, 3.2], rangedRange: 36,
+    ranged: true, weapon: 'awp', aimHead: true,
+    rangedCount: 1, rangedSpread: 0, rangedSpeed: [548, 556], rangedGravity: 9.8, rangedDmg: [20, 20],
+    rangedCd: [2.8, 3.6], rangedRange: 48,
     armorColor: 0x9b84d8, limbColor: 0x65558a, headColor: 0xb9a2f0,
     coreColor: 0xd07bff, eyeColor: 0xd88bff, scoreValue: 160, bobRate: 7,
     emissive: 0x120a22, emissiveIntensity: 0.35
   },
+  rifleman: {
+    name: '步枪兵', hp: 100, scale: 1.2, speed: [1.5, 2.0],
+    attackRange: 2.05, attackCd: [1.0, 1.3], melee: [5, 8],
+    ranged: true, weapon: 'm4a1',
+    rangedCount: 1, rangedSpread: 0.02, burstMin: 3, burstMax: 5, burstInterval: 0.13,
+    rangedSpeed: [505, 515], rangedGravity: 9.8, rangedDmg: [7, 7],
+    rangedCd: [1.8, 2.6], rangedRange: 34,
+    armorColor: 0x7d8f7a, limbColor: 0x4f5d4c, headColor: 0x9eb09a,
+    coreColor: 0xffb347, eyeColor: 0xffc04d, scoreValue: 140, bobRate: 8,
+    emissive: 0x1c1206, emissiveIntensity: 0.25
+  },
   elite: {
     name: '精英', hp: 180, scale: 1.95, speed: [1.25, 1.65],
     attackRange: 2.5, attackCd: [1.25, 1.5], melee: [5, 10],
-    ranged: true, rangedCount: 3, rangedSpread: 0.34, rangedSpeed: [68, 84], rangedGravity: 5.0, rangedDmg: [10, 15],
+    ranged: true, weapon: 'rm277', rangedCount: 1, rangedSpread: 0.012, burstMin: 4, burstMax: 6, burstInterval: 0.14,
+    rangedSpeed: [475, 485], rangedGravity: 9.8, rangedDmg: [10, 15],
     rangedCd: [2.1, 3.0], rangedRange: 46,
     armorColor: 0xc09aff, limbColor: 0x9a75e6, headColor: 0xd2b3ff,
     coreColor: 0xff2a7a, eyeColor: 0xff2a7a, scoreValue: 500, bobRate: 4.6,
@@ -7746,13 +7938,63 @@ const ENEMY_KINDS = {
     emissive: 0x091a2a, emissiveIntensity: 0.3
   },
   boss: {
-    name: '首领 · 暴君', hp: 900, scale: 2.45, speed: [1.15, 1.45],
+    name: '首领 · 暴君', hp: 900, scale: 2.45, bossScale: 1.85,
+    bossHpBase: 1800, bossHpWave: 140,
+    speed: [1.15, 1.45],
     attackRange: 2.9, attackCd: [1.15, 1.5], melee: [14, 22],
-    ranged: true, rangedCount: 5, rangedSpread: 0.42, rangedSpeed: [78, 96], rangedGravity: 4.0, rangedDmg: [12, 18],
-    rangedCd: [1.9, 2.7], rangedRange: 52,
+    ranged: true, weapon: 'spas12',
+    rangedCount: 8, rangedSpread: 0.06, rangedSpeed: [225, 231], rangedGravity: 9.8, rangedDmg: [6, 8],
+    rangedCd: [1.6, 2.2], rangedRange: 24,
+    preferredMin: 5, preferredMax: 17, bossRush: true,
+    bossReload: { shots: 4, time: 2.0 },
+    bossSlam: { cd: 5.0, radius: 2.9, dmg: [12, 18], windup: 0.5 },
     armorColor: 0x8f2d3d, limbColor: 0x3a1a22, headColor: 0xb84a5a,
     coreColor: 0xff2a2a, eyeColor: 0xff2a2a, scoreValue: 2500, bobRate: 4.0,
     emissive: 0x3a0610, emissiveIntensity: 1.0
+  },
+  boss_warden: {
+    name: '首领 · 壁垒', hp: 2400, scale: 2.5, bossScale: 2.0,
+    bossHpBase: 2400, bossHpWave: 160,
+    speed: [0.8, 1.1],
+    attackRange: 2.9, attackCd: [1.4, 1.8], melee: [18, 26],
+    ranged: false, bossSlam: { cd: 4.2, radius: 5.5, dmg: [18, 26], windup: 0.62 },
+    bossSummon: { kind: 'shield', count: 2, phase: 2, cd: 16 },
+    armorColor: 0x7f8c9d, limbColor: 0x505b6a, headColor: 0x96a2b3,
+    coreColor: 0x55c8ff, eyeColor: 0x66ccff, scoreValue: 5000, bobRate: 3.6,
+    emissive: 0x0a2035, emissiveIntensity: 0.4
+  },
+  boss_owl: {
+    name: '首领 · 夜枭', hp: 1400, scale: 2.15, bossScale: 1.75,
+    bossHpBase: 1400, bossHpWave: 90,
+    speed: [1.15, 1.5],
+    attackRange: 2.6, attackCd: [1.2, 1.6], melee: [12, 18],
+    ranged: true, weapon: 'awp', aimHead: false,
+    rangedCount: 1, rangedSpread: 0, rangedSpeed: [420, 460], rangedGravity: 9.8, rangedDmg: [12, 16],
+    rangedCd: [3.4, 4.2], rangedRange: 54,
+    bossCharge: [1.05, 0.95, 0.85],
+    bossPhaseCd: [1, 0.90, 0.80],
+    bossBlink: { cd: 10.0, phase: 2, phaseCd: 0.85, minDist: 18, maxDist: 30, lock: 1.5, warn: 0.35 },
+    bossSummon: { kind: 'ranged', count: 1, phase: 2, cd: 24, maxAdds: 2 },
+    armorColor: 0x3a2758, limbColor: 0x201535, headColor: 0x6e4fa8,
+    coreColor: 0xb06bff, eyeColor: 0xc98bff, scoreValue: 5200, bobRate: 4.5,
+    emissive: 0x1a0b2e, emissiveIntensity: 0.6
+  },
+  boss_furnace: {
+    name: '首领 · 爆燃', hp: 2100, scale: 2.4, bossScale: 1.95,
+    bossHpBase: 2100, bossHpWave: 150,
+    speed: [1.0, 1.35],
+    attackRange: 2.9, attackCd: [1.3, 1.7], melee: [14, 20],
+    ranged: true, weapon: 'rm277',
+    rangedCount: 1, rangedSpread: 0.015, burstMin: 4, burstMax: 6, burstInterval: 0.14,
+    rangedSpeed: [475, 485], rangedGravity: 9.8, rangedDmg: [8, 12],
+    rangedCd: [1.6, 2.4], rangedRange: 36,
+    preferredMin: 12, preferredMax: 22,
+    bossHeat: { max: 100, perShot: 4, decay: 5, overheat: 5.0, dmgMult: 1.5 },
+    bossFire: { cd: 13, radius: 3.2, ttl: 4.0, tick: 0.5, dmg: [5, 8], windup: 0.7, flight: 0.85 },
+    bossSummon: { kind: 'bomber', count: 2, phase: 2, cd: 14 },
+    armorColor: 0xb4532e, limbColor: 0x5a2a1a, headColor: 0xe08a55,
+    coreColor: 0xff7a2a, eyeColor: 0xffb347, scoreValue: 5400, bobRate: 4.0,
+    emissive: 0x3a1204, emissiveIntensity: 0.8
   }
 };
 
@@ -7818,16 +8060,42 @@ const enemyMuzzleMat = new THREE.SpriteMaterial({
   fog: false
 });
 
-function setEnemyAction(e, name, fade = 0.18) {
-  if (!e.actions) return;
+/* 敌人武器使用玩家同款真实枪模（第一人称枪模克隆，翻转让枪口朝前） */
+function makeEnemyWeaponModel(weaponId) {
+  const id = weaponId && weaponModels[weaponId] ? weaponId : null;
+  if (!id) return null;
+  const tpl = lanGetRemoteWeaponTemplate(id);
+  if (!tpl) return null;
+  const wrapper = new THREE.Group();
+  const model = tpl.clone(true);
+  model.visible = true;
+  wrapper.add(model);
+  const muzzle = new THREE.Object3D();
+  const wm = weaponModels[id];
+  muzzle.position.copy((wm && wm.muzzle) || new THREE.Vector3(0, 0.012, -1.0));
+  model.add(muzzle);
+  const flash = new THREE.Sprite(enemyMuzzleMat);
+  flash.position.set(0, 0, 0);
+  flash.scale.setScalar(0.34);
+  flash.visible = false;
+  muzzle.add(flash);
+  return { gun: wrapper, muzzle, flash, weaponId: id };
+}
+
+function setEnemyAction(e, name, fade = 0.18, restart = false) {
+  if (!e.actions) { e.actionKey = name; return; }
   const next = e.actions[name] || e.actions.idle;
   if (!next) return;
+  e.actionKey = name;
   if (name === 'run') {
     // 让跑步动画速度跟实际移动速度大致匹配，减少脚底打滑
     const animFactor = (e.speed || 2.1) * (e.animSpeedFactor || 1) / 2.2;
     next.timeScale = clamp(animFactor, 0.65, 1.35);
   }
-  if (e.currentAction === next) return;
+  if (e.currentAction === next) {
+    if (restart) { next.reset(); next.play(); }
+    return;
+  }
   next.reset();
   next.fadeIn(fade);
   next.play();
@@ -7874,17 +8142,21 @@ function applyEnemyHitReaction(e, dirX, dirZ, opts = {}) {
 }
 
 function startEnemyMeleeAttack(e) {
-  if (!e.actions) return;
-  // 按兵种选近战动作，所有 GLB 敌人都能真正挥拳/踢腿
+  // 按兵种选近战动作，所有 GLB 敌人都能真正挥拳/踢腿；先播动作，伤害在动作末段结算
   let key = 'punchR';
   if (e.kind === 'runner' || e.kind === 'bomber') key = 'punchL';
   else if (e.kind === 'tank' || e.kind === 'shield' || e.isBoss) key = 'kickR';
   else if (e.isElite) key = 'kickR';
+  if (!e.actions) {
+    e.actionKey = key;
+    e.actionLockT = Math.max(e.actionLockT || 0, 0.30);
+    return;
+  }
   const action = e.actions[key] || e.actions.punchR || e.actions.kickR;
   if (!action) return;
-  setEnemyAction(e, key, 0.06);
+  setEnemyAction(e, key, 0.06, true);
   const clip = action.getClip ? action.getClip() : null;
-  e.actionLockT = Math.max(e.actionLockT || 0, Math.min(0.9, (clip && clip.duration) || 0.6));
+  e.actionLockT = Math.max(e.actionLockT || 0, Math.min(0.9, (clip && clip.duration) || 0.45));
 }
 
 function getEnemyLaser(e) {
@@ -7915,8 +8187,8 @@ function updateEnemyLaser(e, tgt) {
   if (e.gunMuzzle) e.gunMuzzle.getWorldPosition(_projOrigin);
   else _projOrigin.set(e.pos.x, 1.18 * e.scale, e.pos.z + 0.25 * e.scale);
   const targetX = tgt.x;
-  // 蹲下时眼睛会降低 0.55m，瞄准点也要跟着下移，否则蹲着反而被爆头
-  const targetY = tgt.y - (tgt.crouch || 0) * 0.55 - 0.45;
+  // 蹲下时眼睛会降低 0.55m，瞄准点也要跟着下移；狙击兵激光也指向头部
+  const targetY = tgt.y - (tgt.crouch || 0) * 0.55 - (e.aimHead ? 0.02 : 0.45);
   const targetZ = tgt.z;
   const arr = laser.geometry.attributes.position;
   arr.setXYZ(0, _projOrigin.x, _projOrigin.y, _projOrigin.z);
@@ -7934,58 +8206,81 @@ function removeEnemyLaser(e) {
   e.laser = null;
 }
 
-function fireEnemyRanged(e, tgt) {
-  if (!e || !e.alive) return;
+/* 敌人的一次“扣扳机”：与玩家同款武器逻辑
+   - 普通武器每次 1 发；霰弹枪 SPAS-12 一次同时打出 8 颗弹丸
+   - 弹速 / 重力 / 扩散 / 距离衰减与玩家武器一致，仅基础伤害按兵种数值调整
+   - 自动武器（M4A1 / RM277）由 fireEnemyRanged 启动连发、后续逐发打出 */
+/* 暴君：打空 4 发后的换弹窗口（可被集火） */
+function startEnemyReload(e) {
+  if (!e || e.reloadT > 0) return;
+  const hpR = e.maxHp > 0 ? clamp(e.hp / e.maxHp, 0, 1) : 1;
+  const ph = hpR > 0.66 ? 1 : hpR > 0.33 ? 2 : 3;
+  e.reloadT = Math.max(0.5, (e.reloadTimeMax || 2.0) * (ph === 3 ? 0.68 : ph === 2 ? 0.84 : 1));
+  e.reloadPending = 0;
+  e.chargeT = 0;
+  e.burstLeft = 0;
   if (e.laser) e.laser.visible = false;
-  if (e.actions) {
-    setEnemyAction(e, 'shoot', 0.05);
-    e.actionLockT = Math.max(e.actionLockT || 0, 0.42);
-  }
+  if (e.actions) setEnemyAction(e, 'reload', 0.08, true);
+  else e.actionKey = 'reload';
+  e.actionLockT = Math.max(e.actionLockT || 0, e.reloadT);
+  playSampleAt('reload_shotgun', new THREE.Vector3(e.pos.x, 1.2 * e.scale, e.pos.z), 0.68, rand(0.94, 1.05), {
+    lowpass: 2600, refDistance: 1.8, maxDistance: 32, rolloffFactor: 1.1
+  });
+}
 
+/* 爆燃：热量满 → 过载排热（停火、减速、核心暴露受伤 ×1.5） */
+function startBossOverheat(e) {
+  if (!e || e.overheated) return;
+  e.overheated = true;
+  e.overheatT = e.overheatMax || 5.0;
+  e.heat = e.heatMax;
+  e.burstLeft = 0;
+  e.chargeT = 0;
+  e.reloadPending = 0;
+  if (e.laser) e.laser.visible = false;
+  if (e.actions) setEnemyAction(e, 'vent', 0.1);
+  else e.actionKey = 'vent';
+  e.actionLockT = Math.max(e.actionLockT || 0, e.overheatT);
+  const p = new THREE.Vector3(e.pos.x, 1.25 * e.scale, e.pos.z);
+  spawnBurst(p, 0xffd7a8, 18, 6.5);
+  spawnBurst(new THREE.Vector3(e.pos.x, 0.5 * e.scale, e.pos.z), 0xbfb09a, 12, 5.5);
+  playSampleAt('fx_fire_ignite', p, 0.65, 0.72, {
+    lowpass: 2600, refDistance: 2.4, maxDistance: 48, rolloffFactor: 1.15
+  });
+  lanBroadcastFx({ kind: 'bossVent', x: e.pos.x, y: 1.3 * e.scale, z: e.pos.z });
+}
+
+function enemyShootWeapon(e, tgt) {
+  if (!e || !e.alive) return;
+  if (e.overheated || e.reloadT > 0) return;
+  if (e.actions) {
+    setEnemyAction(e, 'shoot', 0.05, true);
+    e.actionLockT = Math.max(e.actionLockT || 0, Math.max(0.18, e.burstInterval || 0.18));
+  }
   if (e.gunMuzzle) e.gunMuzzle.getWorldPosition(_projOrigin);
   else _projOrigin.set(e.pos.x, 1.18 * e.scale, e.pos.z + 0.25 * e.scale);
 
   tgt = tgt || { x: player.pos.x, y: player.pos.y, z: player.pos.z, crouch: crouchBlend };
-  const target = new THREE.Vector3(tgt.x, tgt.y - (tgt.crouch || 0) * 0.55 - 0.45, tgt.z);
+  // 狙击兵/夜枭优先瞄准头部；其他远程敌人瞄准胸口
+  const aimOffset = e.aimHead ? 0.02 : 0.45;
+  const target = new THREE.Vector3(tgt.x, tgt.y - (tgt.crouch || 0) * 0.55 - aimOffset, tgt.z);
   const baseDir = target.clone().sub(_projOrigin).normalize();
-  const hpRatio = e.maxHp > 0 ? clamp(e.hp / e.maxHp, 0, 1) : 1;
-  const bossPhase = e.isBoss ? (hpRatio > 0.66 ? 1 : hpRatio > 0.33 ? 2 : 3) : 0;
-  let count = e.rangedCount + ((e.isElite && state.wave >= 15) ? 1 : 0);
-  let spreadArc = e.rangedSpread;
-  if (bossPhase === 2) { count += 2; spreadArc *= 1.25; }
-  else if (bossPhase === 3) { count += 4; spreadArc *= 1.45; }
-
+  const count = Math.max(1, e.rangedCount || 1);
+  const spread = Math.max(0, e.rangedSpread || 0);
   for (let k = 0; k < count; k++) {
-    const off = count > 1 ? (k - (count - 1) / 2) * spreadArc : 0;
-    const dir = baseDir.clone().applyAxisAngle(_upDir, off);
-    dir.x += (Math.random() - 0.5) * 0.012;
-    dir.y += (Math.random() - 0.5) * 0.012;
-    dir.z += (Math.random() - 0.5) * 0.012;
+    const dir = baseDir.clone();
+    dir.x += (Math.random() - 0.5) * spread;
+    dir.y += (Math.random() - 0.5) * spread;
+    dir.z += (Math.random() - 0.5) * spread;
     dir.normalize();
     spawnEnemyBullet(
       _projOrigin,
       dir,
       rand(e.rangedSpeedMin, e.rangedSpeedMax),
-      e.rangedGravity || 5,
-      randInt(e.rangedDmgMin, e.rangedDmgMax)
+      e.rangedGravity || 9.8,
+      randInt(e.rangedDmgMin, e.rangedDmgMax),
+      e.enemyWeapon || null
     );
-  }
-
-  // Boss 阶段化弹幕：二阶段起间歇性环形弹幕，三阶段更密
-  if (e.isBoss) {
-    e.bossVolley = (e.bossVolley || 0) + 1;
-    const ringEvery = bossPhase === 3 ? 2 : 3;
-    if (bossPhase >= 2 && e.bossVolley % ringEvery === 0) {
-      const ringCount = bossPhase === 3 ? 14 : 10;
-      const ringDmg = Math.max(3, Math.round(randInt(e.rangedDmgMin, e.rangedDmgMax) * 0.55));
-      const phaseOff = Math.random() * Math.PI * 2;
-      for (let k = 0; k < ringCount; k++) {
-        const a = phaseOff + (k / ringCount) * Math.PI * 2;
-        const dir = new THREE.Vector3(Math.sin(a), -0.05, Math.cos(a)).normalize();
-        spawnEnemyBullet(_projOrigin, dir, 23 + rand(-2, 2), 2.0, ringDmg);
-      }
-      spawnBurst(_projOrigin.clone(), 0xff8a4a, 12, 6);
-    }
   }
 
   playEnemyGunshotSound(e);
@@ -7997,11 +8292,40 @@ function fireEnemyRanged(e, tgt) {
     enemyMuzzleMat.map = muzzleFrames[randInt(0, muzzleFrames.length - 1)];
   }
   spawnBurst(_projOrigin.clone(), e.isBoss ? 0xff4a2a : 0xffaa55, 5, 3.5);
+
+  // 爆燃：每发积累炉温，满值进入过载排热
+  if (e.heatMax > 0 && !e.overheated) {
+    e.heat = Math.min(e.heatMax, e.heat + (e.heatPerShot || 0));
+    if (e.heat >= e.heatMax) startBossOverheat(e);
+  }
+}
+
+function fireEnemyRanged(e, tgt) {
+  if (!e || !e.alive) return;
+  if (e.overheated || e.reloadT > 0) return;
+  // 暴君：超过 4 发需要换弹（对应 SPAS-12 弹匣/装填窗口）
+  if (e.ammoMax > 0) {
+    if (e.ammo <= 0) { startEnemyReload(e); return; }
+    e.ammo--;
+    if (e.ammo <= 0) e.reloadPending = 0.42;
+  }
+  if (e.laser) e.laser.visible = false;
+  if (e.actions) {
+    setEnemyAction(e, 'shoot', 0.05, true);
+    e.actionLockT = Math.max(e.actionLockT || 0, 0.42);
+  }
+  // 自动武器连发：扣扳机第一发立即射出，其余子弹按 burstInterval 逐发打出（不是同帧齐射）
+  if (e.burstMin && e.burstMax) {
+    const n = Math.max(1, randInt(e.burstMin, e.burstMax));
+    e.burstLeft = n - 1;
+    e.burstTimer = e.burstInterval || 0.14;
+  }
+  enemyShootWeapon(e, tgt);
 }
 
 function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
   if (isBoss) playBossEntranceSound();
-  const glbScale = isBoss ? 1.85
+  const glbScale = isBoss ? (cfg.bossScale || 1.85)
     : isElite ? 1.42
     : Math.max(0.86, (cfg.scale || 1.2) / 1.28);
 
@@ -8074,7 +8398,7 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
   });
 
   const extraMeshes = [];
-  if (kind === 'shield') {
+  if (kind === 'shield' || kind === 'boss_warden') {
     const shieldMat = new THREE.MeshStandardMaterial({
       color: 0x40566d, roughness: 0.36, metalness: 0.62,
       transparent: true, opacity: 0.9
@@ -8090,6 +8414,7 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
     shield.castShadow = true;
     shield.userData.hitPart = 'torso';
     shield.userData.mult = 0.55;
+    shield.userData.shield = true;
     shield.userData.disposeGeo = true;
     group.add(shield);
     extraMeshes.push(shield);
@@ -8107,6 +8432,7 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
       frame.castShadow = true;
       frame.userData.hitPart = 'torso';
       frame.userData.mult = 0.55;
+      frame.userData.shield = true;
       frame.userData.disposeGeo = true;
       group.add(frame);
       extraMeshes.push(frame);
@@ -8116,12 +8442,14 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
     slit.position.set(0, 1.30, 0.324);
     slit.userData.hitPart = 'torso';
     slit.userData.mult = 0.55;
+    slit.userData.shield = true;
     group.add(slit);
 
     const shieldBoss = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.012), shieldGlowMat);
     shieldBoss.position.set(0, 1.04, 0.324);
     shieldBoss.userData.hitPart = 'torso';
     shieldBoss.userData.mult = 0.55;
+    shieldBoss.userData.shield = true;
     group.add(shieldBoss);
 
     flashMats.push(shieldMat);
@@ -8135,19 +8463,29 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
   if (cfg.ranged) {
     // 用 WristR 骨骼定位枪，不再让枪悬空
     enemyWrist = inner.getObjectByName('WristR') || inner.getObjectByName('Wrist_R') || inner.getObjectByName('Hand_R');
-    enemyGun = enemyRifleProto.clone(true);
-    enemyGun.position.set(-0.20, 1.04, 0.18);
-    enemyGun.scale.setScalar(0.82);
-    group.add(enemyGun);
-    enemyGunBasePos = enemyGun.position.clone();
-    enemyGunMuzzle = new THREE.Object3D();
-    enemyGunMuzzle.position.set(0, 0.01, 0.70);
-    enemyGun.add(enemyGunMuzzle);
-    enemyGunFlash = new THREE.Sprite(enemyMuzzleMat);
-    enemyGunFlash.position.copy(enemyGunMuzzle.position);
-    enemyGunFlash.scale.setScalar(0.34);
-    enemyGunFlash.visible = false;
-    enemyGun.add(enemyGunFlash);
+    const realGun = cfg.weapon ? makeEnemyWeaponModel(cfg.weapon) : null;
+    if (realGun) {
+      enemyGun = realGun.gun;
+      enemyGunMuzzle = realGun.muzzle;
+      enemyGunFlash = realGun.flash;
+      enemyGun.position.set(-0.20, 1.04, 0.18);
+      group.add(enemyGun);
+    } else {
+      enemyGun = enemyRifleProto.clone(true);
+      enemyGun.position.set(-0.20, 1.04, 0.18);
+      enemyGun.scale.setScalar(0.82);
+      group.add(enemyGun);
+      enemyGunBasePos = enemyGun.position.clone();
+      enemyGunMuzzle = new THREE.Object3D();
+      enemyGunMuzzle.position.set(0, 0.01, 0.70);
+      enemyGun.add(enemyGunMuzzle);
+      enemyGunFlash = new THREE.Sprite(enemyMuzzleMat);
+      enemyGunFlash.position.copy(enemyGunMuzzle.position);
+      enemyGunFlash.scale.setScalar(0.34);
+      enemyGunFlash.visible = false;
+      enemyGun.add(enemyGunFlash);
+    }
+    if (!enemyGunBasePos) enemyGunBasePos = enemyGun.position.clone();
   }
 
   const bodyParts = [];
@@ -8176,7 +8514,7 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
   hpFill.visible = false;
 
   const maxHp = isBoss
-    ? Math.round((900 + 70 * state.wave) * modeCfg.hpMult)
+    ? Math.round(((cfg.bossHpBase || 900) + (cfg.bossHpWave || 70) * state.wave) * modeCfg.hpMult)
     : Math.round((isElite ? (180 + 8 * state.wave) : cfg.hp) * modeCfg.hpMult);
 
   const mixer = new THREE.AnimationMixer(inner);
@@ -8186,7 +8524,7 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
     if (!clip && name === 'Idle_Gun') clip = enemyClipMap.Idle;
     if (!clip) return;
     const a = mixer.clipAction(clip);
-    if (key === 'death' || key === 'hit' || key === 'shoot' || key === 'punchR' || key === 'punchL' || key === 'kickR' || key === 'kickL') {
+    if (key === 'death' || key === 'hit' || key === 'shoot' || key === 'punchR' || key === 'punchL' || key === 'kickR' || key === 'kickL' || key === 'reload' || key === 'roll' || key === 'summon' || key === 'throw') {
       a.setLoop(THREE.LoopOnce, 1);
       a.clampWhenFinished = true;
     }
@@ -8204,6 +8542,11 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
   addAction('punchL', 'Punch_Left');
   addAction('kickR', 'Kick_Right');
   addAction('kickL', 'Kick_Left');
+  addAction('reload', 'Interact');
+  addAction('roll', 'Roll');
+  addAction('summon', 'Wave');
+  addAction('throw', 'Punch_Right');
+  addAction('vent', 'Idle_Neutral');
   if (actions.idle) actions.idle.play();
 
   const e = {
@@ -8224,6 +8567,63 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
     rangedCdMin: (cfg.rangedCd || [2.1, 3.0])[0],
     rangedCdMax: (cfg.rangedCd || [2.1, 3.0])[1],
     rangedRange: cfg.rangedRange || 46,
+    enemyWeapon: cfg.weapon || null,
+    aimHead: !!cfg.aimHead,
+    burstMin: cfg.burstMin || 0,
+    burstMax: cfg.burstMax || 0,
+    burstInterval: cfg.burstInterval || 0.14,
+    burstLeft: 0,
+    burstTimer: 0,
+    slamCdMax: cfg.bossSlam ? cfg.bossSlam.cd : 0,
+    slamCd: cfg.bossSlam ? cfg.bossSlam.cd : 0,
+    slamRadius: cfg.bossSlam ? cfg.bossSlam.radius : 0,
+    slamDmgMin: cfg.bossSlam ? cfg.bossSlam.dmg[0] : 0,
+    slamDmgMax: cfg.bossSlam ? cfg.bossSlam.dmg[1] : 0,
+    summonKind: cfg.bossSummon ? cfg.bossSummon.kind : null,
+    summonCount: cfg.bossSummon ? cfg.bossSummon.count : 0,
+    summonPhase: cfg.bossSummon ? cfg.bossSummon.phase : 0,
+    summonCdMax: cfg.bossSummon ? cfg.bossSummon.cd : 0,
+    summonCd: cfg.bossSummon ? cfg.bossSummon.cd : 0,
+    blinkCdMax: cfg.bossBlink ? cfg.bossBlink.cd : 0,
+    blinkCd: cfg.bossBlink ? cfg.bossBlink.cd : 0,
+    blinkPhaseCd: cfg.bossBlink && cfg.bossBlink.phaseCd !== undefined ? cfg.bossBlink.phaseCd : 0.75,
+    blinkMinDist: cfg.bossBlink && cfg.bossBlink.minDist ? cfg.bossBlink.minDist : 26,
+    blinkMaxDist: cfg.bossBlink && cfg.bossBlink.maxDist ? cfg.bossBlink.maxDist : 44,
+    blinkLockTime: cfg.bossBlink && cfg.bossBlink.lock !== undefined ? cfg.bossBlink.lock : 1.5,
+    blinkWarnTime: cfg.bossBlink && cfg.bossBlink.warn !== undefined ? cfg.bossBlink.warn : 0.35,
+    blinkWarnT: 0,
+    blinkPendingX: 0,
+    blinkPendingZ: 0,
+    bossCharge: cfg.bossCharge ? cfg.bossCharge.slice() : null,
+    bossPhaseCd: cfg.bossPhaseCd ? cfg.bossPhaseCd.slice() : null,
+    summonMaxAdds: cfg.bossSummon && cfg.bossSummon.maxAdds ? cfg.bossSummon.maxAdds : 4,
+    bossRush: !!cfg.bossRush,
+    slamWindupMax: cfg.bossSlam ? (cfg.bossSlam.windup || 0.55) : 0,
+    slamWindupT: 0,
+    reloadTimeMax: cfg.bossReload ? cfg.bossReload.time : 0,
+    ammoMax: cfg.bossReload ? cfg.bossReload.shots : 0,
+    ammo: cfg.bossReload ? cfg.bossReload.shots : 0,
+    reloadT: 0,
+    reloadPending: 0,
+    heatMax: cfg.bossHeat ? cfg.bossHeat.max : 0,
+    heat: 0,
+    heatPerShot: cfg.bossHeat ? cfg.bossHeat.perShot : 0,
+    heatDecay: cfg.bossHeat ? cfg.bossHeat.decay : 5,
+    overheated: false,
+    overheatT: 0,
+    overheatMax: cfg.bossHeat ? cfg.bossHeat.overheat : 0,
+    overheatDmgMult: cfg.bossHeat ? (cfg.bossHeat.dmgMult || 1.5) : 1.5,
+    fireCdMax: cfg.bossFire ? cfg.bossFire.cd : 0,
+    fireCd: cfg.bossFire ? cfg.bossFire.cd : 0,
+    fireWindupMax: cfg.bossFire ? (cfg.bossFire.windup || 0.7) : 0.7,
+    fireWindupT: 0,
+    fireRadius: cfg.bossFire ? cfg.bossFire.radius : 3.2,
+    fireTtl: cfg.bossFire ? cfg.bossFire.ttl : 4.0,
+    fireDmgMin: cfg.bossFire ? cfg.bossFire.dmg[0] : 5,
+    fireDmgMax: cfg.bossFire ? cfg.bossFire.dmg[1] : 8,
+    fireFlight: cfg.bossFire ? (cfg.bossFire.flight || 0.85) : 0.85,
+    meleeWindupT: 0,
+    actionKey: 'idle',
     hitStun: 0,
     knockX: 0,
     knockZ: 0,
@@ -8278,11 +8678,11 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
     legR: null,
     armL: null,
     armR: null,
-    preferredMin: isBoss ? 10 : (isElite ? 12 : (kind === 'ranged' ? 14 : 0)),
-    preferredMax: isBoss ? 24 : (isElite ? 22 : (kind === 'ranged' ? 20 : 0)),
+    preferredMin: cfg.preferredMin !== undefined ? cfg.preferredMin : (isBoss ? 10 : (isElite ? 12 : ((kind === 'ranged' || kind === 'rifleman') ? 14 : 0))),
+    preferredMax: cfg.preferredMax !== undefined ? cfg.preferredMax : (isBoss ? 24 : (isElite ? 22 : ((kind === 'ranged' || kind === 'rifleman') ? 20 : 0))),
     strafeDir: Math.random() < 0.5 ? -1 : 1,
     strafeTimer: rand(0.6, 1.6),
-    rangedGravity: cfg.rangedGravity || 5,
+    rangedGravity: cfg.rangedGravity || 9.8,
     meshes: bodyParts,
     hpBg,
     hpFill
@@ -8300,7 +8700,7 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
 function spawnEnemy(type) {
   const kind = ENEMY_KINDS[type] ? type : 'normal';
   const cfg = ENEMY_KINDS[kind];
-  const isBoss = kind === 'boss';
+  const isBoss = kind === 'boss' || kind.startsWith('boss_');
   const isElite = kind === 'elite' || isBoss;
   const { x, z } = pickSpawnPoint();
   const modeCfg = MODE_DEFS[profile.mode] || MODE_DEFS.standard;
@@ -8312,7 +8712,7 @@ function spawnEnemy(type) {
 
   const group = new THREE.Group();
   const scale = isBoss
-    ? (2.45 + Math.min(0.16, state.wave * 0.002))
+    ? ((cfg.scale || 2.45) + Math.min(0.16, state.wave * 0.002))
     : (isElite ? (1.95 + Math.min(0.18, state.wave * 0.004)) : cfg.scale);
 
   const torsoMat = new THREE.MeshStandardMaterial({
@@ -8360,7 +8760,7 @@ function spawnEnemy(type) {
   addEnemyPart(group, geomEye, eyeMat, -0.075, 1.755, 0.232, 0, 0, 0, 'head', 1.9);
   addEnemyPart(group, geomEye, eyeMat, 0.075, 1.755, 0.232, 0, 0, 0, 'head', 1.9);
 
-  if (kind === 'ranged' || isElite || kind === 'tank') {
+  if (kind === 'ranged' || kind === 'rifleman' || isElite || kind === 'tank') {
     addEnemyPart(group, geomAntenna, headMat, -0.20, 1.90, 0.02, 0, 0, 0.18, 'head', 1.9);
   }
 
@@ -8399,19 +8799,29 @@ function spawnEnemy(type) {
   const core = addEnemyPart(group, geomCore, coreMat, 0, 1.38, 0.21, 0, 0, 0, 'torso', 1.0);
   addEnemyPart(group, geomCoreRing, eyeMat, 0, 1.38, 0.215, 0, 0, 0, 'torso', 1.0);
 
-  // 敌人手中的步枪
+  // 敌人手中的武器：远程兵种优先用玩家同款真实枪模，失败时退回旧程序化步枪
   const gun = new THREE.Group();
   gun.position.set(0.28, 1.07, 0.37);
   group.add(gun);
-  addEnemyPart(gun, geomGunBody, limbMat, 0, 0, 0, 0, 0, 0, 'limb', 0.4);
-  addEnemyPart(gun, geomGunBarrel, limbMat, 0, 0.01, 0.32, Math.PI / 2, 0, 0, 'limb', 0.4);
-  addEnemyPart(gun, geomGunMag, limbMat, 0, -0.11, -0.06, 0, 0, 0, 'limb', 0.4);
-  addEnemyPart(gun, geomGunBody, headMat, 0, -0.005, -0.25, 0, 0, 0, 'limb', 0.4).scale.set(0.7, 0.85, 0.45);
-  addEnemyPart(gun, geomEye, eyeMat, 0, 0.062, 0.08, 0, 0, 0, 'limb', 0.4);
+  let gunMuzzle = null, gunFlash = null, gunBasePos = null;
+  const realGun = cfg.ranged && cfg.weapon ? makeEnemyWeaponModel(cfg.weapon) : null;
+  if (realGun) {
+    gun.add(realGun.gun);
+    gunMuzzle = realGun.muzzle;
+    gunFlash = realGun.flash;
+    gunBasePos = gun.position.clone();
+  } else {
+    addEnemyPart(gun, geomGunBody, limbMat, 0, 0, 0, 0, 0, 0, 'limb', 0.4);
+    addEnemyPart(gun, geomGunBarrel, limbMat, 0, 0.01, 0.32, Math.PI / 2, 0, 0, 'limb', 0.4);
+    addEnemyPart(gun, geomGunMag, limbMat, 0, -0.11, -0.06, 0, 0, 0, 'limb', 0.4);
+    addEnemyPart(gun, geomGunBody, headMat, 0, -0.005, -0.25, 0, 0, 0, 'limb', 0.4).scale.set(0.7, 0.85, 0.45);
+    addEnemyPart(gun, geomEye, eyeMat, 0, 0.062, 0.08, 0, 0, 0, 'limb', 0.4);
+  }
 
-  if (kind === 'shield') {
+  if (kind === 'shield' || kind === 'boss_warden') {
     const shieldGeo = new THREE.BoxGeometry(0.68, 0.96, 0.075);
-    addEnemyPart(group, shieldGeo, torsoMat, 0, 1.18, 0.30, 0, 0, 0, 'torso', 0.55);
+    const shieldMesh = addEnemyPart(group, shieldGeo, torsoMat, 0, 1.18, 0.30, 0, 0, 0, 'torso', 0.55);
+    shieldMesh.userData.shield = true;
   }
 
   group.scale.setScalar(scale);
@@ -8442,7 +8852,7 @@ function spawnEnemy(type) {
   hpFill.visible = false;
 
   const maxHp = isBoss
-    ? Math.round((900 + 70 * state.wave) * modeCfg.hpMult)
+    ? Math.round(((cfg.bossHpBase || 900) + (cfg.bossHpWave || 70) * state.wave) * modeCfg.hpMult)
     : Math.round((isElite ? (180 + 8 * state.wave) : cfg.hp) * modeCfg.hpMult);
 
   const bodyParts = [];
@@ -8467,6 +8877,63 @@ function spawnEnemy(type) {
     rangedCdMin: (cfg.rangedCd || [2.1, 3.0])[0],
     rangedCdMax: (cfg.rangedCd || [2.1, 3.0])[1],
     rangedRange: cfg.rangedRange || 46,
+    enemyWeapon: cfg.weapon || null,
+    aimHead: !!cfg.aimHead,
+    burstMin: cfg.burstMin || 0,
+    burstMax: cfg.burstMax || 0,
+    burstInterval: cfg.burstInterval || 0.14,
+    burstLeft: 0,
+    burstTimer: 0,
+    slamCdMax: cfg.bossSlam ? cfg.bossSlam.cd : 0,
+    slamCd: cfg.bossSlam ? cfg.bossSlam.cd : 0,
+    slamRadius: cfg.bossSlam ? cfg.bossSlam.radius : 0,
+    slamDmgMin: cfg.bossSlam ? cfg.bossSlam.dmg[0] : 0,
+    slamDmgMax: cfg.bossSlam ? cfg.bossSlam.dmg[1] : 0,
+    summonKind: cfg.bossSummon ? cfg.bossSummon.kind : null,
+    summonCount: cfg.bossSummon ? cfg.bossSummon.count : 0,
+    summonPhase: cfg.bossSummon ? cfg.bossSummon.phase : 0,
+    summonCdMax: cfg.bossSummon ? cfg.bossSummon.cd : 0,
+    summonCd: cfg.bossSummon ? cfg.bossSummon.cd : 0,
+    blinkCdMax: cfg.bossBlink ? cfg.bossBlink.cd : 0,
+    blinkCd: cfg.bossBlink ? cfg.bossBlink.cd : 0,
+    blinkPhaseCd: cfg.bossBlink && cfg.bossBlink.phaseCd !== undefined ? cfg.bossBlink.phaseCd : 0.75,
+    blinkMinDist: cfg.bossBlink && cfg.bossBlink.minDist ? cfg.bossBlink.minDist : 26,
+    blinkMaxDist: cfg.bossBlink && cfg.bossBlink.maxDist ? cfg.bossBlink.maxDist : 44,
+    blinkLockTime: cfg.bossBlink && cfg.bossBlink.lock !== undefined ? cfg.bossBlink.lock : 1.5,
+    blinkWarnTime: cfg.bossBlink && cfg.bossBlink.warn !== undefined ? cfg.bossBlink.warn : 0.35,
+    blinkWarnT: 0,
+    blinkPendingX: 0,
+    blinkPendingZ: 0,
+    bossCharge: cfg.bossCharge ? cfg.bossCharge.slice() : null,
+    bossPhaseCd: cfg.bossPhaseCd ? cfg.bossPhaseCd.slice() : null,
+    summonMaxAdds: cfg.bossSummon && cfg.bossSummon.maxAdds ? cfg.bossSummon.maxAdds : 4,
+    bossRush: !!cfg.bossRush,
+    slamWindupMax: cfg.bossSlam ? (cfg.bossSlam.windup || 0.55) : 0,
+    slamWindupT: 0,
+    reloadTimeMax: cfg.bossReload ? cfg.bossReload.time : 0,
+    ammoMax: cfg.bossReload ? cfg.bossReload.shots : 0,
+    ammo: cfg.bossReload ? cfg.bossReload.shots : 0,
+    reloadT: 0,
+    reloadPending: 0,
+    heatMax: cfg.bossHeat ? cfg.bossHeat.max : 0,
+    heat: 0,
+    heatPerShot: cfg.bossHeat ? cfg.bossHeat.perShot : 0,
+    heatDecay: cfg.bossHeat ? cfg.bossHeat.decay : 5,
+    overheated: false,
+    overheatT: 0,
+    overheatMax: cfg.bossHeat ? cfg.bossHeat.overheat : 0,
+    overheatDmgMult: cfg.bossHeat ? (cfg.bossHeat.dmgMult || 1.5) : 1.5,
+    fireCdMax: cfg.bossFire ? cfg.bossFire.cd : 0,
+    fireCd: cfg.bossFire ? cfg.bossFire.cd : 0,
+    fireWindupMax: cfg.bossFire ? (cfg.bossFire.windup || 0.7) : 0.7,
+    fireWindupT: 0,
+    fireRadius: cfg.bossFire ? cfg.bossFire.radius : 3.2,
+    fireTtl: cfg.bossFire ? cfg.bossFire.ttl : 4.0,
+    fireDmgMin: cfg.bossFire ? cfg.bossFire.dmg[0] : 5,
+    fireDmgMax: cfg.bossFire ? cfg.bossFire.dmg[1] : 8,
+    fireFlight: cfg.bossFire ? (cfg.bossFire.flight || 0.85) : 0.85,
+    meleeWindupT: 0,
+    actionKey: 'idle',
     hitStun: 0,
     knockX: 0,
     knockZ: 0,
@@ -8507,16 +8974,16 @@ function spawnEnemy(type) {
     armL: leftArm,
     armR: rightArm,
     gun,
-    gunBasePos: null,
-    gunMuzzle: null,
-    gunFlash: null,
+    gunBasePos,
+    gunMuzzle,
+    gunFlash,
     gunFlashTimer: 0,
     gunRecoil: 0,
-    preferredMin: isBoss ? 10 : (isElite ? 12 : (kind === 'ranged' ? 14 : 0)),
-    preferredMax: isBoss ? 24 : (isElite ? 22 : (kind === 'ranged' ? 20 : 0)),
+    preferredMin: cfg.preferredMin !== undefined ? cfg.preferredMin : (isBoss ? 10 : (isElite ? 12 : ((kind === 'ranged' || kind === 'rifleman') ? 14 : 0))),
+    preferredMax: cfg.preferredMax !== undefined ? cfg.preferredMax : (isBoss ? 24 : (isElite ? 22 : ((kind === 'ranged' || kind === 'rifleman') ? 20 : 0))),
     strafeDir: Math.random() < 0.5 ? -1 : 1,
     strafeTimer: rand(0.6, 1.6),
-    rangedGravity: cfg.rangedGravity || 5,
+    rangedGravity: cfg.rangedGravity || 9.8,
     meshes: bodyParts,
     hpBg,
     hpFill
@@ -8899,6 +9366,20 @@ const explosionFireTex = [
   makeExplosionFireTexture(303),
   makeExplosionFireTexture(707)
 ];
+/* v63 新 CC0 素材：爆炸 8×8 帧序列图 + 烟雾 24 帧条带 */
+const fxExplosionSheetTex = texLoader.load('./fx/fx_explosion_sheet.png');
+fxExplosionSheetTex.colorSpace = THREE.SRGBColorSpace;
+fxExplosionSheetTex.wrapS = fxExplosionSheetTex.wrapT = THREE.ClampToEdgeWrapping;
+const fxSmokeStripTex = texLoader.load('./fx/fx_smoke_strip.png');
+fxSmokeStripTex.colorSpace = THREE.SRGBColorSpace;
+fxSmokeStripTex.wrapS = fxSmokeStripTex.wrapT = THREE.ClampToEdgeWrapping;
+function fxStripFrame(baseTex, frames, index) {
+  const t = baseTex.clone();
+  t.needsUpdate = true;
+  t.repeat.set(1 / frames, 1);
+  t.offset.set(Math.max(0, Math.min(frames - 1, index)) / frames, 0);
+  return t;
+}
 const explosionFlashTex = makeExplosionFlashTexture();
 const shockwaveTex = makeShockwaveTexture();
 const scorchTex = makeScorchTexture();
@@ -8908,11 +9389,28 @@ const scorchMarks = [];
 function spawnExplosionFX(pos) {
   const tier = isTouch ? (settings.quality <= 1 ? 0 : settings.quality < 2 ? 1 : 2) : 2;
   const baseY = Math.max(0.25, Math.min(pos.y, 1.5));
+  const opts = arguments[1] || {};
   const fx = {
     t: 0, pos: pos.clone(), baseY,
     coreDur: 0.16, ringDur: 0.42,
-    core: null, fireballs: [], ring: null, smoke: []
+    core: null, fireballs: [], ring: null, smoke: [], sheet: null
   };
+  // v63：CC0 爆炸序列图（8×8 帧）叠在程序化火球上，提升起爆瞬间的可读性
+  if (!opts.noSheet) {
+    const sheetTex = fxExplosionSheetTex.clone();
+    sheetTex.needsUpdate = true;
+    sheetTex.repeat.set(1 / 8, 1 / 8);
+    sheetTex.offset.set(0, 7 / 8);
+    const sheetMat = new THREE.SpriteMaterial({
+      map: sheetTex, transparent: true, opacity: 1, depthWrite: false, fog: false
+    });
+    const sheet = new THREE.Sprite(sheetMat);
+    const s0 = opts.sheetScale || 1;
+    sheet.position.set(pos.x, baseY + 0.42, pos.z);
+    sheet.scale.setScalar(2.1 * s0);
+    scene.add(sheet);
+    fx.sheet = { sp: sheet, t: 0, dur: 0.92, frames: 64, cols: 8, rows: 8, s0: s0 };
+  }
   // 白热闪光核
   {
     const mat = new THREE.SpriteMaterial({
@@ -9016,6 +9514,28 @@ function updateExplosionFX(dt) {
     fx.t += dt;
     let done = true;
 
+    if (fx.sheet && fx.sheet.sp) {
+      const sh = fx.sheet;
+      sh.t += dt;
+      const p = Math.min(1, sh.t / sh.dur);
+      const frame = Math.min(sh.frames - 1, Math.floor(p * sh.frames));
+      const col = frame % sh.cols, row = Math.floor(frame / sh.cols);
+      const map = sh.sp.material.map;
+      if (map) {
+        map.offset.set(col / sh.cols, 1 - (row + 1) / sh.rows);
+        map.needsUpdate = false;
+      }
+      const ease = 1 - Math.pow(1 - p, 2);
+      sh.sp.scale.setScalar((2.1 + 2.8 * ease) * sh.s0);
+      sh.sp.material.opacity = p < 0.68 ? 1 : Math.max(0, (1 - p) / 0.32);
+      if (p >= 1) {
+        scene.remove(sh.sp);
+        if (sh.sp.material.map) sh.sp.material.map.dispose();
+        sh.sp.material.dispose();
+        fx.sheet.sp = null;
+      } else done = false;
+    }
+
     if (fx.core) {
       const p = Math.min(1, fx.t / fx.coreDur);
       fx.core.scale.setScalar(2.2 + p * 3.4);
@@ -9113,10 +9633,428 @@ function updateExplosionFX(dt) {
   }
 }
 
+/* =========================================================
+   v63 新特效：震地预警 / 震地冲击 / 燃烧弹 / 火域
+   ========================================================= */
+const slamTelegraphs = [];
+const slamFX = [];
+const fireZones = [];
+const flyingBombs = [];
+const pendingHostFirebombs = [];
+let nextFireZoneId = 1;
+
+/* 震地预警圈：可读前摇，玩家有时间走位 */
+function spawnSlamTelegraphFX(pos, radius, duration = 0.55, color = 0xff6a2e, discColor = 0xff8a3a) {
+  const x = Number(pos.x) || 0, z = Number(pos.z) || 0;
+  const geo = new THREE.RingGeometry(radius * 0.90, radius, 56);
+  const mat = new THREE.MeshBasicMaterial({
+    color, transparent: true, opacity: 0.45, depthWrite: false,
+    side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false
+  });
+  const ring = new THREE.Mesh(geo, mat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(x, 0.065, z);
+  scene.add(ring);
+  const discMat = new THREE.MeshBasicMaterial({
+    color: discColor, transparent: true, opacity: 0.10, depthWrite: false,
+    side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false
+  });
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.90, 44), discMat);
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.set(x, 0.055, z);
+  scene.add(disc);
+  slamTelegraphs.push({ ring, disc, x, z, radius, t: 0, dur: Math.max(0.15, duration) });
+}
+
+function spawnSlamFX(pos, radius = 5.5) {
+  const x = Number(pos.x) || 0, z = Number(pos.z) || 0;
+  const y = Math.max(0.3, Math.min(1.2, Number(pos.y) || 0.5));
+  spawnExplosionFX(new THREE.Vector3(x, y, z), { sheetScale: 0.9 });
+  // 冲击波环（两层）
+  for (let i = 0; i < 2; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: shockwaveTex, color: i === 0 ? 0xffd7a8 : 0xd9cdb6, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false
+    });
+    const ring = new THREE.Mesh(explosionPlaneGeo, mat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, 0.06 + i * 0.01, z);
+    ring.scale.setScalar(radius * (i === 0 ? 0.9 : 0.55));
+    scene.add(ring);
+    slamFX.push({ type: 'ring', mesh: ring, t: 0, life: i === 0 ? 0.62 : 0.78, delay: i * 0.06, radius, startScale: radius * (i === 0 ? 0.9 : 0.55), endScale: radius * (i === 0 ? 2.9 : 2.2), opacity: i === 0 ? 0.82 : 0.5 });
+  }
+  // 扬尘（新烟雾序列图帧）
+  const dustCount = isTouch ? (settings.quality <= 1 ? 4 : 6) : 8;
+  for (let i = 0; i < dustCount; i++) {
+    const a = (i / dustCount) * Math.PI * 2 + rand(-0.25, 0.25);
+    const mat = new THREE.SpriteMaterial({
+      map: fxStripFrame(fxSmokeStripTex, 24, randInt(15, 23)),
+      color: 0xcdbfa8, transparent: true, opacity: 0, depthWrite: false, fog: true
+    });
+    const sp = new THREE.Sprite(mat);
+    const r0 = radius * rand(0.15, 0.4);
+    sp.position.set(x + Math.cos(a) * r0, 0.3 + rand(0, 0.35), z + Math.sin(a) * r0);
+    const startScale = rand(1.2, 1.9);
+    sp.scale.setScalar(startScale);
+    mat.rotation = rand(0, Math.PI * 2);
+    scene.add(sp);
+    slamFX.push({
+      type: 'dust', sp, startScale,
+      vx: Math.cos(a) * rand(1.8, 4.6), vz: Math.sin(a) * rand(1.8, 4.6), vy: rand(0.35, 1.1),
+      t: -rand(0, 0.05), life: rand(0.72, 1.15), spin: rand(-0.5, 0.5)
+    });
+  }
+  // 碎屑火花
+  spawnBurst(new THREE.Vector3(x, 0.35, z), 0xbfb09a, 20, 9);
+  spawnBurst(new THREE.Vector3(x, 0.5, z), 0xffb347, 14, 12);
+  // 地面焦痕
+  {
+    const mat = new THREE.MeshBasicMaterial({
+      map: scorchTex, color: 0xffffff, transparent: true, opacity: 0,
+      depthWrite: false, side: THREE.DoubleSide, fog: true
+    });
+    const mark = new THREE.Mesh(explosionPlaneGeo, mat);
+    mark.rotation.x = -Math.PI / 2;
+    mark.rotation.z = rand(0, Math.PI * 2);
+    mark.position.set(x, 0.024, z);
+    const size = radius * 1.35;
+    mark.scale.set(size, size, 1);
+    scene.add(mark);
+    scorchMarks.push({ mesh: mark, t: 0, life: 13, maxOpacity: 0.72 });
+    if (scorchMarks.length > 8) {
+      const old = scorchMarks.shift();
+      scene.remove(old.mesh);
+      old.mesh.material.dispose();
+    }
+  }
+}
+
+function updateSlamFX(dt) {
+  for (let i = slamTelegraphs.length - 1; i >= 0; i--) {
+    const tg = slamTelegraphs[i];
+    tg.t += dt;
+    const p = Math.min(1, tg.t / tg.dur);
+    const pulse = 0.55 + Math.sin(tg.t * 26) * 0.22;
+    tg.ring.material.opacity = (0.38 + 0.42 * p) * (0.7 + pulse * 0.3);
+    tg.disc.material.opacity = 0.08 + 0.18 * p * pulse;
+    if (p >= 1) {
+      scene.remove(tg.ring); tg.ring.geometry.dispose(); tg.ring.material.dispose();
+      scene.remove(tg.disc); tg.disc.geometry.dispose(); tg.disc.material.dispose();
+      slamTelegraphs.splice(i, 1);
+    }
+  }
+  for (let i = slamFX.length - 1; i >= 0; i--) {
+    const fx = slamFX[i];
+    if (fx.type === 'ring') {
+      fx.t += dt;
+      const tt = fx.t - fx.delay;
+      if (tt < 0) continue;
+      const p = Math.min(1, tt / fx.life);
+      const ease = 1 - Math.pow(1 - p, 2.2);
+      fx.mesh.scale.setScalar(fx.startScale + (fx.endScale - fx.startScale) * ease);
+      fx.mesh.material.opacity = fx.opacity * (1 - p) * (1 - p);
+      if (p >= 1) {
+        scene.remove(fx.mesh); fx.mesh.material.dispose();
+        slamFX.splice(i, 1);
+      }
+    } else if (fx.type === 'dust') {
+      fx.t += dt;
+      if (fx.t < 0) continue;
+      const p = Math.min(1, fx.t / fx.life);
+      if (p >= 1) {
+        scene.remove(fx.sp);
+        if (fx.sp.material.map) fx.sp.material.map.dispose();
+        fx.sp.material.dispose();
+        slamFX.splice(i, 1);
+        continue;
+      }
+      fx.sp.position.x += fx.vx * dt;
+      fx.sp.position.z += fx.vz * dt;
+      fx.sp.position.y += fx.vy * dt;
+      fx.vx *= Math.exp(-dt * 1.8); fx.vz *= Math.exp(-dt * 1.8);
+      fx.vy *= Math.exp(-dt * 1.2);
+      fx.sp.scale.setScalar(fx.startScale + 2.9 * (1 - Math.pow(1 - p, 2)));
+      fx.sp.material.opacity = Math.sin(Math.min(1, p * 1.25) * Math.PI) * 0.48;
+      fx.sp.material.rotation += fx.spin * dt;
+    }
+  }
+}
+
+function clearSlamFX() {
+  for (const tg of slamTelegraphs) {
+    scene.remove(tg.ring); tg.ring.geometry.dispose(); tg.ring.material.dispose();
+    scene.remove(tg.disc); tg.disc.geometry.dispose(); tg.disc.material.dispose();
+  }
+  slamTelegraphs.length = 0;
+  for (const fx of slamFX) {
+    if (fx.type === 'ring') {
+      scene.remove(fx.mesh); fx.mesh.material.dispose();
+    } else if (fx.type === 'dust') {
+      scene.remove(fx.sp);
+      if (fx.sp.material.map) fx.sp.material.map.dispose();
+      fx.sp.material.dispose();
+    }
+  }
+  slamFX.length = 0;
+}
+
+/* ---------- 爆燃：燃烧弹 + 地面火域 ---------- */
+function makeFireZoneVisual(zone) {
+  const group = new THREE.Group();
+  const x = zone.x, z = zone.z, radius = zone.radius;
+  // 地面焦痕
+  const burnMat = new THREE.MeshBasicMaterial({
+    map: scorchTex, color: 0x2a1206, transparent: true, opacity: 0.62,
+    depthWrite: false, side: THREE.DoubleSide, fog: true
+  });
+  const burn = new THREE.Mesh(explosionPlaneGeo, burnMat);
+  burn.rotation.x = -Math.PI / 2;
+  burn.rotation.z = rand(0, Math.PI * 2);
+  burn.position.set(x, 0.027, z);
+  burn.scale.set(radius * 2.15, radius * 2.15, 1);
+  group.add(burn);
+  // 橙色范围圈
+  const ringMat = new THREE.MeshBasicMaterial({
+    map: shockwaveTex, color: 0xff5a1e, transparent: true, opacity: 0.42,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false
+  });
+  const ring = new THREE.Mesh(explosionPlaneGeo, ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(x, 0.05, z);
+  ring.scale.setScalar(radius * 2.25);
+  group.add(ring);
+  // 火焰与烟雾精灵
+  const fireCount = isTouch ? (settings.quality <= 1 ? 4 : 6) : 8;
+  const sprites = [];
+  for (let i = 0; i < fireCount; i++) {
+    const a = (i / fireCount) * Math.PI * 2 + rand(0, 0.6);
+    const rr = radius * Math.sqrt(Math.random()) * 0.82;
+    const ox = Math.cos(a) * rr, oz = Math.sin(a) * rr;
+    const isSmoke = i % 3 === 2;
+    const tex = isSmoke
+      ? fxStripFrame(fxSmokeStripTex, 24, randInt(15, 23))
+      : explosionFireTex[randInt(0, explosionFireTex.length - 1)];
+    const mat = new THREE.SpriteMaterial({
+      map: tex, color: 0xffffff, transparent: true, opacity: 0.9,
+      blending: isSmoke ? THREE.NormalBlending : THREE.AdditiveBlending,
+      depthWrite: false, fog: false
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.position.set(x + ox, 0.35 + rand(0, 0.4), z + oz);
+    sp.scale.setScalar(isSmoke ? rand(1.2, 1.9) : rand(1.2, 2.0));
+    mat.rotation = rand(0, Math.PI * 2);
+    group.add(sp);
+    sprites.push({
+      sp, isSmoke, ox, oz, phase: rand(0, Math.PI * 2),
+      baseY: sp.position.y, baseScale: sp.scale.x, rise: rand(0.5, 1.2),
+      spin: rand(-0.6, 0.6)
+    });
+  }
+  scene.add(group);
+  zone.group = group;
+  zone.burn = burn;
+  zone.ring = ring;
+  zone.sprites = sprites;
+  zone.loopSound = createFireLoopSound(new THREE.Vector3(x, 0.5, z));
+}
+
+function createFireZone(opts) {
+  const zone = {
+    id: opts.id || (nextFireZoneId++),
+    x: Number(opts.x) || 0,
+    z: Number(opts.z) || 0,
+    radius: Math.max(1, Number(opts.radius) || 3.2),
+    ttl: Math.max(0.2, Number(opts.ttl) || 4.0),
+    maxTtl: Math.max(0.2, Number(opts.ttl) || 4.0),
+    dmgMin: opts.dmgMin === undefined ? 5 : opts.dmgMin,
+    dmgMax: opts.dmgMax === undefined ? 8 : opts.dmgMax,
+    tickT: 0.15,
+    visualOnly: !!opts.visualOnly,
+    age: 0
+  };
+  if (opts.id && Number(opts.id) >= nextFireZoneId) nextFireZoneId = Number(opts.id) + 1;
+  makeFireZoneVisual(zone);
+  fireZones.push(zone);
+  return zone;
+}
+
+function removeFireZoneAt(i) {
+  const zone = fireZones[i];
+  if (!zone) return;
+  if (zone.group) {
+    scene.remove(zone.group);
+    zone.group.traverse(o => {
+      if (o.material) {
+        if (o.material.map && o.material.map !== scorchTex && o.material.map !== shockwaveTex && o.material.map !== cloudTex) {
+          // 只释放克隆出来的纹理，避免把共享纹理释放掉
+          if (o.material.map !== fxSmokeStripTex && !explosionFireTex.includes(o.material.map)) {
+            try { o.material.map.dispose(); } catch (e) {}
+          }
+        }
+        o.material.dispose();
+      }
+    });
+  }
+  if (zone.loopSound) {
+    try { zone.loopSound.stop(); } catch (e) {}
+    zone.loopSound = null;
+  }
+  fireZones.splice(i, 1);
+}
+
+function updateFireZones(dt) {
+  const hostSim = !(NET.active && NET.role === 'guest');
+  for (let i = fireZones.length - 1; i >= 0; i--) {
+    const zone = fireZones[i];
+    zone.ttl -= dt;
+    zone.age += dt;
+    if (zone.ttl <= 0) {
+      removeFireZoneAt(i);
+      continue;
+    }
+    // 视觉：火焰跳动、地面范围圈呼吸
+    if (zone.sprites) {
+      for (const sp of zone.sprites) {
+        const ph = zone.age * (sp.isSmoke ? 1.4 : 6.5) + sp.phase;
+        const flick = 0.82 + Math.sin(ph) * 0.16 + Math.sin(ph * 2.3) * 0.06;
+        sp.sp.position.y = sp.baseY + sp.rise * (0.35 + 0.25 * Math.sin(ph * 0.8));
+        sp.sp.scale.setScalar(sp.baseScale * flick * (sp.isSmoke ? 1.15 : 1.0));
+        sp.sp.material.opacity = sp.isSmoke ? (0.22 + 0.12 * Math.sin(ph)) : (0.68 + 0.22 * flick);
+        sp.sp.material.rotation += sp.spin * dt;
+      }
+      if (zone.ring) zone.ring.material.opacity = 0.30 + 0.16 * Math.sin(zone.age * 5.2);
+    }
+    // 伤害 tick：只有主机 / 单机结算
+    if (hostSim && !zone.visualOnly) {
+      zone.tickT -= dt;
+      if (zone.tickT <= 0) {
+        zone.tickT = 0.5;
+        for (const a of lanActors()) {
+          const d = Math.hypot(a.x - zone.x, a.z - zone.z);
+          if (d <= zone.radius) {
+            const fall = 1 - Math.max(0, d / zone.radius) * 0.35;
+            const dmg = Math.max(2, Math.round(randInt(zone.dmgMin, zone.dmgMax) * fall));
+            lanDamageActor(a.id, dmg, 'fire');
+          }
+        }
+        if (!(NET.active && NET.role === 'host') && !isTouch) {
+          // 单机也补一点火星粒子
+          spawnBurst(new THREE.Vector3(zone.x + rand(-1, 1), 0.2, zone.z + rand(-1, 1)), 0xff7a2a, 3, 2.6);
+        }
+      }
+    }
+  }
+}
+
+/* 客机端：按主机快照同步火域（只做视觉） */
+function lanSyncFireZones(list) {
+  const seen = new Set();
+  for (const f of (list || [])) {
+    if (!f || f.id == null) continue;
+    const id = Number(f.id);
+    seen.add(id);
+    let zone = fireZones.find(z => z.id === id);
+    if (!zone) {
+      zone = createFireZone({
+        id, x: f.x, z: f.z, radius: f.r || f.radius || 3.2,
+        ttl: f.ttl || 2, visualOnly: true
+      });
+    } else {
+      zone.ttl = Math.min(zone.ttl, Number(f.ttl) || zone.ttl);
+    }
+  }
+  for (let i = fireZones.length - 1; i >= 0; i--) {
+    const z = fireZones[i];
+    if (z.visualOnly && !seen.has(z.id)) removeFireZoneAt(i);
+  }
+}
+
+function clearFireZones() {
+  for (let i = fireZones.length - 1; i >= 0; i--) removeFireZoneAt(i);
+  for (let i = flyingBombs.length - 1; i >= 0; i--) clearFlyingBomb(flyingBombs[i]);
+  flyingBombs.length = 0;
+  pendingHostFirebombs.length = 0;
+}
+
+/* 主机：燃烧弹落点计时 → 生成火域 + 广播 */
+function updateHostFirebombs(dt) {
+  if (NET.active && NET.role === 'guest') return;
+  for (let i = pendingHostFirebombs.length - 1; i >= 0; i--) {
+    const b = pendingHostFirebombs[i];
+    b.t -= dt;
+    if (b.t <= 0) {
+      pendingHostFirebombs.splice(i, 1);
+      hostSpawnFireZone(b.x, b.z, b.radius, b.ttl, b.dmgMin, b.dmgMax);
+    }
+  }
+}
+
+/* 燃烧弹飞行轨迹（主机与客人共用视觉） */
+function spawnFirebombVisual(from, to, dur = 0.85) {
+  const f = new THREE.Vector3(Number(from.x) || 0, Number(from.y) || 1.5, Number(from.z) || 0);
+  const t = new THREE.Vector3(Number(to.x) || 0, 0.35, Number(to.z) || 0);
+  const mesh = new THREE.Mesh(enemyBulletGeo, enemyBulletMat);
+  mesh.frustumCulled = false;
+  mesh.scale.set(2.2, 2.2, 2.2);
+  mesh.position.copy(f);
+  scene.add(mesh);
+  const spMat = new THREE.SpriteMaterial({
+    map: explosionFireTex[0], color: 0xffb060, transparent: true, opacity: 0.9,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+  });
+  const glow = new THREE.Sprite(spMat);
+  glow.scale.setScalar(1.1);
+  scene.add(glow);
+  flyingBombs.push({ from: f, to: t, t: 0, dur: Math.max(0.2, dur), mesh, glow, arc: 2.4 });
+  return { from: f, to: t, dur: Math.max(0.2, dur) };
+}
+
+function clearFlyingBomb(b) {
+  if (!b) return;
+  if (b.mesh) scene.remove(b.mesh);
+  if (b.glow) {
+    scene.remove(b.glow);
+    b.glow.material.dispose();
+  }
+}
+
+function updateFlyingBombs(dt) {
+  for (let i = flyingBombs.length - 1; i >= 0; i--) {
+    const b = flyingBombs[i];
+    b.t += dt;
+    const p = Math.min(1, b.t / b.dur);
+    b.mesh.position.lerpVectors(b.from, b.to, p);
+    b.mesh.position.y += Math.sin(p * Math.PI) * b.arc;
+    b.glow.position.copy(b.mesh.position);
+    b.glow.scale.setScalar(0.9 + 0.35 * Math.sin(b.t * 30));
+    b.mesh.rotation.y += dt * 12;
+    if (p >= 1) {
+      clearFlyingBomb(b);
+      flyingBombs.splice(i, 1);
+    }
+  }
+}
+
+/* 主机：生成火域并广播给 PvE 队友；单机直接生成 */
+function hostSpawnFireZone(x, z, radius, ttl, dmgMin, dmgMax) {
+  const zone = createFireZone({ x, z, radius, ttl, dmgMin, dmgMax });
+  spawnExplosionFX(new THREE.Vector3(x, 0.4, z), { sheetScale: 0.65 });
+  playFireIgniteSound(new THREE.Vector3(x, 0.4, z));
+  if (NET.active && NET.role === 'host' && NET.connected) {
+    NET.send({ type: 'fx', ev: { kind: 'fireIgnite', id: zone.id, x, z, r: radius, ttl } });
+  }
+  return zone;
+}
+
 function clearExplosionFX() {
   for (const fx of explosionFX) {
     if (fx.core) { scene.remove(fx.core); fx.core.material.dispose(); }
     for (const fb of fx.fireballs) { if (fb.sp) { scene.remove(fb.sp); fb.sp.material.dispose(); } }
+    if (fx.sheet && fx.sheet.sp) {
+      scene.remove(fx.sheet.sp);
+      if (fx.sheet.sp.material.map) fx.sheet.sp.material.map.dispose();
+      fx.sheet.sp.material.dispose();
+    }
     if (fx.ring) { scene.remove(fx.ring); fx.ring.material.dispose(); }
     for (const sm of fx.smoke) { if (sm.sp) { scene.remove(sm.sp); sm.sp.material.dispose(); } }
   }
@@ -9133,6 +10071,8 @@ function clearGrenades() {
   for (const g of grenades) scene.remove(g.mesh);
   grenades.length = 0;
   clearExplosionFX();
+  clearSlamFX();
+  clearFireZones();
 }
 
 function updateAbilityUI() {
@@ -9281,7 +10221,7 @@ function explodeGrenade(g) {
   spawnBurst(p, 0x9a9a9a, 26, 8);
   spawnBurst(new THREE.Vector3(p.x, 0.2, p.z), 0xbcae94, 22, 6.5);
   addShake(0.30);
-  playExplosionSound();
+  playExplosionSound(p, { big: true });
 
   // 只做表现同步的远端手雷：爆炸特效照常播放，伤害由投掷者 / 主机结算
   if (g.lanFx) {
@@ -9409,7 +10349,10 @@ function killEnemy(e) {
   e.deathFallZ = rand(-0.36, 0.36);
   dyingEnemies.push(e);
   if (e.isBoss) {
-    spawnExplosionFX(new THREE.Vector3(e.pos.x, 1.15, e.pos.z));
+    const bp = new THREE.Vector3(e.pos.x, 1.15, e.pos.z);
+    spawnExplosionFX(bp, { sheetScale: 1.25 });
+    playExplosionSound(bp, { big: true });
+    lanBroadcastFx({ kind: 'explosion', x: bp.x, y: bp.y, z: bp.z, big: true });
   }
   playEnemyDeathSound(e.isBoss);
 
@@ -9428,7 +10371,9 @@ function killEnemy(e) {
     spawnBurst(new THREE.Vector3(e.pos.x, 0.9, e.pos.z), 0xff5a2a, 34, 12);
     spawnBurst(new THREE.Vector3(e.pos.x, 1.1, e.pos.z), 0xffd35a, 18, 8);
     addShake(0.22);
-    playExplosionSound();
+    spawnExplosionFX(new THREE.Vector3(e.pos.x, 0.55, e.pos.z), { sheetScale: 0.8 });
+    playExplosionSound(new THREE.Vector3(e.pos.x, 0.7, e.pos.z));
+    lanBroadcastFx({ kind: 'explosion', x: e.pos.x, y: 0.7, z: e.pos.z });
     for (const a of lanActors()) {
       const dist = Math.hypot(a.x - e.pos.x, a.z - e.pos.z);
       if (dist < 4.6) {
@@ -9439,7 +10384,7 @@ function killEnemy(e) {
 
   const dropChance = e.isElite ? 1.0
     : e.kind === 'tank' ? 0.42
-    : e.kind === 'ranged' ? 0.22
+    : (e.kind === 'ranged' || e.kind === 'rifleman') ? 0.22
     : e.kind === 'runner' ? 0.08
     : 0.12;
   if (Math.random() < dropChance) {
@@ -9557,7 +10502,8 @@ function updateEnemies(dt) {
     let moveZ = 0;
     let moveSpeedMul = 1;
 
-    if (e.hitStun > 0) {
+    const busyCast = e.meleeWindupT > 0 || e.slamWindupT > 0 || e.fireWindupT > 0 || (e.blinkWarnT || 0) > 0 || (e.reloadT || 0) > 0 || (e.reloadPending || 0) > 0 || e.overheated;
+    if (e.hitStun > 0 || busyCast) {
       moving = false;
     } else if (e.ranged) {
       const prefMin = e.preferredMin || 14;
@@ -9570,7 +10516,7 @@ function updateEnemies(dt) {
         e.strafeTimer = e.isElite ? rand(0.9, 1.4) : e.isBoss ? rand(0.6, 1.0) : rand(0.7, 1.3);
       }
       // 蓄力/开火/瞄准动作期间站定，不再播着瞄准动画横滑
-      const aimingNow = e.chargeT > 0 || (
+      const aimingNow = e.chargeT > 0 || e.burstLeft > 0 || (
         e.actionLockT > 0 && e.actions &&
         (e.currentAction === e.actions.shoot || e.currentAction === e.actions.aim)
       );
@@ -9590,7 +10536,7 @@ function updateEnemies(dt) {
           else { moveX = dx / dist; moveZ = dz / dist; }
         }
         moving = true;
-        moveSpeedMul = 1.0;
+        moveSpeedMul = e.bossRush ? 1.38 : 1.0;
         e.strafePauseT = Math.max(e.strafePauseT, 0.25);
       } else if (dist < prefMin) {
         const nx = -dx / dist, nz = -dz / dist;
@@ -9700,18 +10646,78 @@ function updateEnemies(dt) {
       }
       if (e.actions && e.actionLockT <= 0) setEnemyAction(e, 'idle');
       // 只有近战敌人在贴身时才会挥拳；远程敌人在射程内站定瞄准/停顿不会触发近战
-      if (!e.ranged && !(e.hitStun > 0)) {
+      if (!e.ranged && !(e.hitStun > 0) && e.meleeWindupT <= 0) {
         e.attackCd -= dt;
         if (e.attackCd <= 0) {
           e.attackCd = rand(e.attackCdMax[0], e.attackCdMax[1]);
           startEnemyMeleeAttack(e);
-          lanDamageActor(tgt.id, randInt(e.meleeMin, e.meleeMax), 'melee');
+          e.meleeWindupT = 0.30;
+          e.actionLockT = Math.max(e.actionLockT || 0, 0.30);
         }
       }
     }
 
-    if (e.ranged && !(e.hitStun > 0)) {
+    // 近战前摇：动作末段才结算伤害（即使玩家走出范围也会挥空，动作不会卡住）
+    if (e.meleeWindupT > 0 && !(e.hitStun > 0)) {
+      e.meleeWindupT -= dt;
+      if (e.meleeWindupT <= 0) {
+        e.meleeWindupT = 0;
+        const reach = (e.attackRange || 2) * 1.45;
+        if (tgt && Math.hypot(tgt.x - e.pos.x, tgt.z - e.pos.z) <= reach) {
+          lanDamageActor(tgt.id, randInt(e.meleeMin, e.meleeMax), 'melee');
+          playSampleAt('fx_impact_hit', new THREE.Vector3(tgt.x, 1.0, tgt.z), 0.34, rand(0.9, 1.08), {
+            lowpass: 3000, refDistance: 1.5, maxDistance: 26, rolloffFactor: 1.25
+          });
+        }
+      }
+    }
+
+    // 暴君换弹 / 爆燃热量与过载计时
+    if (e.reloadPending > 0) {
+      e.reloadPending -= dt;
+      if (e.reloadPending <= 0) {
+        e.reloadPending = 0;
+        if (e.ammo <= 0 && e.reloadT <= 0) startEnemyReload(e);
+      }
+    }
+    if (e.reloadT > 0) {
+      e.reloadT -= dt;
+      if (e.reloadT <= 0) {
+        e.reloadT = 0;
+        e.ammo = e.ammoMax;
+        if (e.actionLockT > 0.12) e.actionLockT = 0.12;
+      }
+    }
+    if (e.heatMax > 0) {
+      if (e.overheated) {
+        e.overheatT -= dt;
+        if (e.overheatT <= 0) {
+          e.overheated = false;
+          e.overheatT = 0;
+          e.heat = 0;
+          if (e.actionLockT > 0.12) e.actionLockT = 0.12;
+        }
+      } else if (e.heat > 0) {
+        e.heat = Math.max(0, e.heat - (e.heatDecay || 5) * dt);
+      }
+    }
+
+    if (e.ranged && !(e.hitStun > 0) && !e.overheated && !(e.reloadT > 0) && !(e.reloadPending > 0) && !(e.fireWindupT > 0)) {
       e.rangedCd -= dt;
+      // 连发武器：按 burstInterval 逐发打出剩余子弹（每发都重新瞄准当前目标）
+      if (e.burstLeft > 0) {
+        e.burstTimer -= dt;
+        if (e.laser && e.laser.visible) e.laser.visible = false;
+        if (e.burstTimer <= 0) {
+          e.burstLeft--;
+          e.burstTimer = e.burstInterval || 0.14;
+          if (e.actions) {
+            setEnemyAction(e, 'shoot', 0.05, true);
+            e.actionLockT = Math.max(e.actionLockT || 0, 0.20);
+          }
+          enemyShootWeapon(e, tgt);
+        }
+      }
       if (e.chargeT > 0) {
         // 蓄力阶段：激光持续跟踪玩家，结束后才真正发射
         e.chargeT -= dt;
@@ -9720,15 +10726,18 @@ function updateEnemies(dt) {
           e.chargeT = 0;
           fireEnemyRanged(e, tgt);
         }
-      } else if (e.rangedCd <= 0 && dist < e.rangedRange && hasLOS) {
+      } else if (e.burstLeft <= 0 && e.rangedCd <= 0 && dist < e.rangedRange && hasLOS && !(e.slamWindupT > 0) && !(e.blinkWarnT > 0)) {
         const hpRatio = e.maxHp > 0 ? clamp(e.hp / e.maxHp, 0, 1) : 1;
         const bossPhase = e.isBoss ? (hpRatio > 0.66 ? 1 : hpRatio > 0.33 ? 2 : 3) : 0;
         e.chargeMax = e.isBoss
-          ? (bossPhase === 3 ? 0.50 : bossPhase === 2 ? 0.60 : 0.72)
+          ? (bossPhase === 3 ? (e.bossCharge ? e.bossCharge[2] : 0.50)
+            : bossPhase === 2 ? (e.bossCharge ? e.bossCharge[1] : 0.60)
+            : (e.bossCharge ? e.bossCharge[0] : 0.72))
           : (e.isElite ? 0.55 : 0.50);
         e.chargeT = e.chargeMax;
         let nextCd = rand(e.rangedCdMin, e.rangedCdMax);
-        if (e.isBoss) nextCd *= (bossPhase === 3 ? 0.68 : bossPhase === 2 ? 0.84 : 1);
+        if (e.isBoss) nextCd *= (bossPhase === 3 ? (e.bossPhaseCd ? e.bossPhaseCd[2] : 0.68)
+          : bossPhase === 2 ? (e.bossPhaseCd ? e.bossPhaseCd[1] : 0.84) : 1);
         else if (e.isElite) nextCd *= 0.86;
         e.rangedCd = nextCd;
         if (e.actions) {
@@ -9738,6 +10747,173 @@ function updateEnemies(dt) {
         updateEnemyLaser(e, tgt);
       } else if (e.laser && e.laser.visible) {
         e.laser.visible = false;
+      }
+    }
+
+    if (e.isBoss) {
+      const hpRatio = e.maxHp > 0 ? clamp(e.hp / e.maxHp, 0, 1) : 1;
+      const bossPhase = hpRatio > 0.66 ? 1 : hpRatio > 0.33 ? 2 : 3;
+
+      // 壁垒 / 暴君：近身震地 / 践踏（带可读前摇预警圈）
+      if (e.slamCdMax > 0) {
+        if (e.slamWindupT > 0) {
+          e.slamWindupT -= dt;
+          if (e.slamWindupT <= 0) {
+            e.slamWindupT = 0;
+            const radius = e.slamRadius || 5.5;
+            const isTyrant = e.kind === 'boss';
+            for (const a of lanActors()) {
+              const d = Math.hypot(a.x - e.pos.x, a.z - e.pos.z);
+              if (d < radius) {
+                const fall = 1 - Math.max(0, d / radius) * 0.55;
+                const base = randInt(e.slamDmgMin || 18, e.slamDmgMax || 26);
+                lanDamageActor(a.id, Math.max(4, Math.round(base * fall)), 'explosion');
+              }
+            }
+            spawnSlamFX(new THREE.Vector3(e.pos.x, 0.5, e.pos.z), radius);
+            playSlamSound(new THREE.Vector3(e.pos.x, 0.5, e.pos.z), { strong: !isTyrant });
+            addShake(isTyrant ? 0.22 : 0.30);
+            lanBroadcastFx({ kind: 'slam', x: e.pos.x, y: 0.5, z: e.pos.z, r: radius });
+            if (e.actions) setEnemyAction(e, 'kickR', 0.05, true);
+            else e.actionKey = 'kickR';
+            e.actionLockT = Math.max(e.actionLockT || 0, 0.35);
+          }
+        } else {
+          e.slamCd -= dt;
+          if (e.slamCd <= 0 && dist <= (e.slamRadius + 0.6) && !e.overheated && !(e.reloadT > 0) && !(e.fireWindupT > 0)) {
+            e.slamCd = e.slamCdMax;
+            e.slamWindupT = e.slamWindupMax || 0.55;
+            const radius = e.slamRadius || 5.5;
+            spawnSlamTelegraphFX(new THREE.Vector3(e.pos.x, 0, e.pos.z), radius, e.slamWindupT);
+            lanBroadcastFx({ kind: 'slamTelegraph', x: e.pos.x, z: e.pos.z, r: radius, dur: e.slamWindupT });
+            playSampleAt('fx_fuse', new THREE.Vector3(e.pos.x, 0.5, e.pos.z), 0.5, 0.72, {
+              lowpass: 1200, refDistance: 2.5, maxDistance: 50, rolloffFactor: 1.15
+            });
+            if (e.actions) setEnemyAction(e, e.kind === 'boss' ? 'kickR' : 'punchR', 0.08, true);
+            else e.actionKey = e.kind === 'boss' ? 'kickR' : 'punchR';
+            e.actionLockT = Math.max(e.actionLockT || 0, e.slamWindupT + 0.15);
+          }
+        }
+      }
+
+      // 爆燃：燃烧弹（热量过载期间不会释放）
+      if (e.fireCdMax > 0) {
+        if (e.fireWindupT > 0) {
+          e.fireWindupT -= dt;
+          if (e.fireWindupT <= 0) {
+            e.fireWindupT = 0;
+            const count = bossPhase === 3 ? 3 : bossPhase === 2 ? 2 : 1;
+            const bx = e.targetX !== undefined ? e.targetX : player.pos.x;
+            const bz = e.targetZ !== undefined ? e.targetZ : player.pos.z;
+            const launchY = 1.75 * e.scale;
+            for (let k = 0; k < count; k++) {
+              const ang = (k - (count - 1) / 2) * 1.0 + rand(-0.25, 0.25) + 0.6;
+              const off = k === 0 ? 0 : rand(2.2, 3.4);
+              const tx = clamp(bx + Math.cos(ang) * off, -ARENA + 2, ARENA - 2);
+              const tz = clamp(bz + Math.sin(ang) * off, -ARENA + 2, ARENA - 2);
+              spawnFirebombVisual({ x: e.pos.x, y: launchY, z: e.pos.z }, { x: tx, z: tz }, e.fireFlight || 0.85);
+              pendingHostFirebombs.push({
+                x: tx, z: tz, t: e.fireFlight || 0.85,
+                radius: e.fireRadius || 3.2, ttl: e.fireTtl || 4.0,
+                dmgMin: e.fireDmgMin || 5, dmgMax: e.fireDmgMax || 8
+              });
+              lanBroadcastFx({ kind: 'fireBomb', x: e.pos.x, y: launchY, z: e.pos.z, tx, tz, dur: e.fireFlight || 0.85 });
+              if (k === 0) playSampleAt('fx_fuse', new THREE.Vector3(e.pos.x, launchY, e.pos.z), 0.5, 0.95, {
+                lowpass: 1800, refDistance: 2.4, maxDistance: 45, rolloffFactor: 1.15
+              });
+            }
+            e.fireCd = e.fireCdMax * (bossPhase === 3 ? 0.82 : bossPhase === 2 ? 0.92 : 1);
+            if (e.actions) setEnemyAction(e, 'throw', 0.06, true);
+            else e.actionKey = 'throw';
+            e.actionLockT = Math.max(e.actionLockT || 0, 0.30);
+          }
+        } else {
+          e.fireCd -= dt;
+          if (e.fireCd <= 0 && !e.overheated && !(e.reloadT > 0) && !(e.slamWindupT > 0) && e.chargeT <= 0) {
+            e.fireWindupT = e.fireWindupMax || 0.7;
+            if (e.actions) setEnemyAction(e, 'throw', 0.08, true);
+            else e.actionKey = 'throw';
+            e.actionLockT = Math.max(e.actionLockT || 0, e.fireWindupT + 0.12);
+            playSampleAt('fx_fuse', new THREE.Vector3(e.pos.x, 1.3 * e.scale, e.pos.z), 0.38, 0.85, {
+              lowpass: 1500, refDistance: 2.2, maxDistance: 40, rolloffFactor: 1.2
+            });
+          }
+        }
+      }
+
+      // 夜枭：闪烁换位（暗紫主题；10 秒一次、二阶段 ×0.85；提前 0.35 秒标记落点；落地后 1.5 秒不开火）
+      if (e.blinkCdMax > 0) {
+        if (e.blinkWarnT > 0) {
+          e.blinkWarnT -= dt;
+          if (e.blinkWarnT <= 0) {
+            e.blinkWarnT = 0;
+            const ox = e.pos.x, oz = e.pos.z;
+            const nx = Number.isFinite(e.blinkPendingX) ? e.blinkPendingX : ox;
+            const nz = Number.isFinite(e.blinkPendingZ) ? e.blinkPendingZ : oz;
+            spawnBurst(new THREE.Vector3(ox, 1.2 * e.scale, oz), 0xb06bff, 18, 7);
+            e.pos.set(nx, 0, nz);
+            e.group.position.set(e.pos.x, 0, e.pos.z);
+            if (e.laser) e.laser.visible = false;
+            if (e.gunFlash) e.gunFlash.visible = false;
+            e.chargeT = 0;
+            e.burstLeft = 0;
+            e.blinkCd = e.blinkCdMax * (bossPhase >= 2 ? (e.blinkPhaseCd || 0.85) : 1);
+            e.rangedCd = Math.max(e.rangedCd || 0, e.blinkLockTime === undefined ? 1.5 : e.blinkLockTime);
+            spawnBurst(new THREE.Vector3(e.pos.x, 1.2 * e.scale, e.pos.z), 0xb06bff, 18, 7);
+            playSampleAt('dash', new THREE.Vector3(e.pos.x, 1.2, e.pos.z), 0.55, 1.5, {
+              highpass: 160, refDistance: 2.2, maxDistance: 50, rolloffFactor: 1.15
+            });
+            if (e.actions) setEnemyAction(e, 'roll', 0.06, true);
+            else e.actionKey = 'roll';
+            e.actionLockT = Math.max(e.actionLockT || 0, 0.35);
+            lanBroadcastFx({ kind: 'blink', x1: ox, z1: oz, x2: e.pos.x, z2: e.pos.z });
+          }
+        } else {
+          e.blinkCd -= dt;
+          if (e.blinkCd <= 0 && e.chargeT <= 0 && !(e.reloadT > 0) && !(e.fireWindupT > 0) && !(e.slamWindupT > 0)) {
+            const sp = pickSpawnPoint({
+              minDist: e.blinkMinDist || 26,
+              maxDist: e.blinkMaxDist || 44,
+              avoidDist: Math.min(e.blinkMinDist || 20, 20)
+            });
+            e.blinkPendingX = sp.x;
+            e.blinkPendingZ = sp.z;
+            e.blinkWarnT = e.blinkWarnTime || 0.35;
+            // 预警：原地紫色残影 + 落点紫色圈
+            spawnBurst(new THREE.Vector3(e.pos.x, 1.2 * e.scale, e.pos.z), 0xb06bff, 12, 5);
+            spawnSlamTelegraphFX(new THREE.Vector3(sp.x, 0, sp.z), 1.5, e.blinkWarnT, 0xb06bff, 0x8a3aff);
+            playSampleAt('dash', new THREE.Vector3(e.pos.x, 1.2, e.pos.z), 0.32, 1.8, {
+              highpass: 180, refDistance: 2.0, maxDistance: 45, rolloffFactor: 1.2
+            });
+            lanBroadcastFx({ kind: 'blinkWarn', x1: e.pos.x, z1: e.pos.z, x2: sp.x, z2: sp.z, dur: e.blinkWarnT });
+          }
+        }
+      }
+
+      // 阶段召唤：壁垒→盾卫、夜枭→狙击兵、爆燃→爆破兵
+      if (e.summonKind && e.summonCdMax > 0) {
+        e.summonCd -= dt;
+        if (bossPhase >= (e.summonPhase || 2) && e.summonCd <= 0) {
+          e.summonCd = e.summonCdMax;
+          const maxAdds = e.summonMaxAdds || 4;
+          const currentAdds = enemies.filter(x => x && x.alive && x.summonedBy === e.netId).length;
+          const addCount = Math.min(e.summonCount || 1, Math.max(0, maxAdds - currentAdds));
+          for (let si = 0; si < addCount; si++) {
+            spawnEnemy(e.summonKind);
+            const add = enemies[enemies.length - 1];
+            if (add && add !== e) add.summonedBy = e.netId;
+          }
+          if (addCount > 0) {
+            spawnBurst(new THREE.Vector3(e.pos.x, 1.4 * e.scale, e.pos.z), 0xff6a3a, 18, 8);
+            if (e.actions) setEnemyAction(e, 'summon', 0.08, true);
+            else e.actionKey = 'summon';
+            e.actionLockT = Math.max(e.actionLockT || 0, 0.45);
+            playSampleAt('fx_explosion_c', new THREE.Vector3(e.pos.x, 1.2, e.pos.z), 0.45, 0.8, {
+              lowpass: 1800, refDistance: 2.4, maxDistance: 50, rolloffFactor: 1.15
+            });
+            lanBroadcastFx({ kind: 'summon', x: e.pos.x, y: 1.4 * e.scale, z: e.pos.z });
+          }
+        }
       }
     }
 
@@ -9834,6 +11010,16 @@ function showWaveBanner(title, sub, isElite) {
   state.waveBannerTimer = 2.4;
 }
 
+function bossKindForWave(newWave, playMode) {
+  if (!Array.isArray(BOSS_ORDER) || !BOSS_ORDER.length) return 'boss';
+  if (playMode === 'bossrush') {
+    const idx = Math.min(BOSS_ORDER.length - 1, Math.max(0, newWave - 1));
+    return BOSS_ORDER[idx] || 'boss';
+  }
+  const idx = Math.max(0, Math.floor(newWave / 10) - 1);
+  return BOSS_ORDER[idx % BOSS_ORDER.length] || 'boss';
+}
+
 function startWave(newWave) {
   waveState.wave = newWave;
   state.wave = newWave;
@@ -9848,11 +11034,13 @@ function startWave(newWave) {
   healPlayer(20, `WAVE ${newWave} 开始 +20 HP`);
 
   if (profile.playMode === 'bossrush') {
+    const bossKind = bossKindForWave(newWave, 'bossrush');
+    const bossCfg = ENEMY_KINDS[bossKind] || ENEMY_KINDS.boss;
     waveState.prevCount = 0;
     waveState.waveEnemyTarget = 1;
-    waveState.pendingQueue = [{ type: 'boss', delay: 1.2 }];
+    waveState.pendingQueue = [{ type: bossKind, delay: 1.2 }];
     waveState.spawnCooldown = 0;
-    showWaveBanner(`BOSS ${newWave}/${BOSS_RUSH_ROUNDS}`, '☠ 首领 · 暴君', true);
+    showWaveBanner(`BOSS ${newWave}/${BOSS_RUSH_ROUNDS}`, `☠ ${bossCfg.name}`, true);
     playWaveHorn(true);
     updateUI();
     return;
@@ -9866,14 +11054,16 @@ function startWave(newWave) {
 
   const queue = [];
   const pRunner = newWave >= 2 ? Math.min(0.30, 0.08 + newWave * 0.018) : 0;
-  const pRanged = newWave >= 4 ? Math.min(0.32, 0.14 + newWave * 0.012) : 0;
-  const pTank = newWave >= 6 ? Math.min(0.30, 0.18 + newWave * 0.010) : 0;
-  const pBomber = newWave >= 7 ? Math.min(0.16, 0.06 + newWave * 0.008) : 0;
-  const pShield = newWave >= 9 ? Math.min(0.14, 0.05 + newWave * 0.007) : 0;
+  const pRifleman = newWave >= 3 ? Math.min(0.22, 0.08 + newWave * 0.006) : 0;
+  const pRanged = newWave >= 5 ? Math.min(0.18, 0.06 + newWave * 0.006) : 0;
+  const pTank = newWave >= 6 ? Math.min(0.24, 0.14 + newWave * 0.008) : 0;
+  const pBomber = newWave >= 7 ? Math.min(0.14, 0.05 + newWave * 0.006) : 0;
+  const pShield = newWave >= 9 ? Math.min(0.12, 0.04 + newWave * 0.005) : 0;
 
   const weights = [
-    ['normal', Math.max(0.04, 1 - pRunner - pRanged - pTank - pBomber - pShield)],
+    ['normal', Math.max(0.12, 1 - pRunner - pRifleman - pRanged - pTank - pBomber - pShield)],
     ['runner', pRunner],
+    ['rifleman', pRifleman],
     ['ranged', pRanged],
     ['tank', pTank],
     ['bomber', pBomber],
@@ -9895,8 +11085,9 @@ function startWave(newWave) {
 
   const isBossWave = (newWave % 10 === 0);
   const isEliteWave = (newWave % 5 === 0) && !isBossWave;
+  const bossKind = isBossWave ? bossKindForWave(newWave, 'survival') : null;
   if (isBossWave) {
-    queue.push({ type: 'boss', delay: rand(2.0, 3.2) });
+    queue.push({ type: bossKind, delay: rand(2.0, 3.2) });
   } else if (isEliteWave) {
     queue.push({ type: 'elite', delay: rand(1.8, 3.0) });
   }
@@ -9905,7 +11096,8 @@ function startWave(newWave) {
   waveState.spawnCooldown = 0;
 
   if (isBossWave) {
-    showWaveBanner(`WAVE ${newWave}`, `☠ 首领 · 暴君出现 · 数量 ${count} + 首领`, true);
+    const bossCfg = ENEMY_KINDS[bossKind] || ENEMY_KINDS.boss;
+    showWaveBanner(`WAVE ${newWave}`, `☠ ${bossCfg.name}出现 · 数量 ${count} + 首领`, true);
     playWaveHorn(true);
   } else if (isEliteWave) {
     showWaveBanner(`WAVE ${newWave}`, `⚠ 精英敌人出现 · 数量 ${count} + 1 精英`, true);
@@ -10141,13 +11333,30 @@ function removeBulletAt(index) {
   bullets.splice(index, 1);
 }
 
+/* 玩家子弹命中敌人：头用武器倍率；重甲兵胸腹（torso）额外减免 35% */
+function playerBulletEnemyMult(enemy, part, partMult, headMult) {
+  let m = part === 'head' ? (headMult || 1.9) : (partMult || 1.0);
+  if (part !== 'head' && enemy && enemy.kind === 'tank' && (part === 'torso' || part === 'chest' || part === 'stomach')) {
+    m *= 0.65;
+  }
+  // 爆燃过载排热期间核心暴露：受到所有伤害 ×1.5
+  if (enemy && enemy.overheated) m *= (enemy.overheatDmgMult || 1.5);
+  return m;
+}
+
 function bulletHitEnemyOrWorld(b, hit) {
+  // 盾卫的盾牌是实体：挡住子弹，不扣血、不触发命中反馈
+  if (hit.object && hit.object.userData && hit.object.userData.shield) {
+    spawnBurst(hit.point, 0x9fe8ff, 5, 4.2);
+    playImpactSound(hit.point, 'concrete');
+    return;
+  }
   const enemy = hit.object.userData.enemy;
   if (enemy && enemy.alive && NET.active && NET.role === 'guest') {
     const part = hit.object.userData.hitPart || 'torso';
     const partMult = hit.object.userData.mult || 1.0;
     const head = part === 'head';
-    const mult = head ? (b.headMult || 1.9) : partMult;
+    const mult = playerBulletEnemyMult(enemy, part, partMult, b.headMult);
     const falloff = weaponFalloff(b.weaponId, b.origin ? b.pos.distanceTo(b.origin) : 0);
     const dmg = Math.max(1, Math.round(b.damage * mult * falloff));
     NET.send({ type: 'hit', enemyId: enemy.netId, part, damage: dmg, weapon: weapon && weapon.def ? weapon.def.id : 'ak47', dx: b.dir.x, dz: b.dir.z });
@@ -10175,7 +11384,7 @@ function bulletHitEnemyOrWorld(b, hit) {
     const part = hit.object.userData.hitPart || 'torso';
     const partMult = hit.object.userData.mult || 1.0;
     const head = part === 'head';
-    const mult = head ? (b.headMult || 1.9) : partMult;
+    const mult = playerBulletEnemyMult(enemy, part, partMult, b.headMult);
     const falloff = weaponFalloff(b.weaponId, b.origin ? b.pos.distanceTo(b.origin) : 0);
     const dmg = Math.max(1, Math.round(b.damage * mult * falloff));
 
@@ -10773,7 +11982,7 @@ function syncDeployModeUI() {
   if (hint) {
     const hints = {
       survival: '守住防线：波次越高，敌人越多越硬。',
-      bossrush: '连续击败 3 个首领，可以拾取强化。',
+      bossrush: '连续击败 4 个首领，可以拾取强化。',
       pvp: '2–4 人联机死斗，先到 15 杀；独立武器伤害与距离衰减，不吃 PvE 强化。'
     };
     hint.textContent = hints[profile.playMode] || '';
@@ -12440,7 +13649,7 @@ function lanRenderRooms(rooms) {
     const code = document.createElement('b');
     code.textContent = r.code;
     const meta = document.createElement('small');
-    meta.textContent = ` ${r.host} · ${r.players}/${r.maxPlayers}`;
+    meta.textContent = ` ${r.host}${r.locked ? ' · 🔒需密码' : ''}${r.hostOffline ? ' · 主机重连中' : ''} · ${r.players}/${r.maxPlayers}`;
     left.appendChild(code); left.appendChild(meta);
     const mode = document.createElement('small');
     const mapName = (MAP_DEFS[r.map] && MAP_DEFS[r.map].name) || r.map || '训练场';
@@ -12532,6 +13741,15 @@ function lanOpenPanel() {
   }
   updateDeployOptions();
   lanUpdateShareUrl();
+  lanUpdateInviteUI();
+  try {
+    const inviteRoom = new URLSearchParams(location.search).get('room');
+    if (inviteRoom) {
+      const ri = document.getElementById('lanRoomInput');
+      if (ri && !ri.value) ri.value = inviteRoom.toUpperCase().slice(0, 4);
+      lanSetStatus(`收到房间邀请：${inviteRoom.toUpperCase()}，输入密码（如需）后点「加入」`);
+    }
+  } catch (e) { /* 忽略 */ }
   if (lanShareTimer) clearInterval(lanShareTimer);
   lanShareTimer = setInterval(lanUpdateShareUrl, 4000);
 }
@@ -12559,6 +13777,141 @@ function lanAddress() {
 function lanName() {
   return (document.getElementById('lanName')?.value || '玩家').trim().slice(0, 16) || '玩家';
 }
+function lanUpdateInviteUI() {
+  const row = document.getElementById('lanInviteRow');
+  const input = document.getElementById('lanInviteUrl');
+  if (!row || !input) return;
+  if (NET.room) {
+    row.style.display = '';
+    input.value = `${location.origin}${location.pathname}?room=${NET.room}`;
+  } else {
+    row.style.display = 'none';
+    input.value = '';
+  }
+}
+function lanCopyInvite() {
+  const input = document.getElementById('lanInviteUrl');
+  const text = (input && input.value) || (NET.room ? `${location.origin}${location.pathname}?room=${NET.room}` : '');
+  if (!text) { lanSetStatus('还没有房间可邀请'); return; }
+  const done = () => lanSetStatus('邀请链接已复制，发给朋友即可（有密码请另行告知）');
+  const fallback = () => {
+    try { if (input) { input.value = text; input.select(); } document.execCommand('copy'); done(); }
+    catch (e) { lanSetStatus('复制失败，请长按链接手动复制'); }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  } else fallback();
+}
+
+function lanNetIntervalMs() {
+  const now = performance.now();
+  if (now - (NET.lastAdaptAt || 0) > 3000) {
+    NET.lastAdaptAt = now;
+    const bad = (NET.pingMs !== null && NET.pingMs > 180) || NET.lossPct > 4;
+    if (bad) NET.snapInterval = 100;            // 网络差：降回 10Hz
+    else if (NET.pingMs !== null && NET.pingMs < 90 && NET.lossPct <= 1) NET.snapInterval = 50; // 网络好：20Hz
+    else NET.snapInterval = 60;                 // 默认约 16.7Hz
+  }
+  return NET.snapInterval || 60;
+}
+
+function lanStartReconnect(reason) {
+  if (NET.manualClose || !NET.room) return;
+  if (NET.reconnecting) return;
+  if (lanIsGithubPages()) return;
+  NET.reconnecting = true;
+  NET.reconnectAttempts = 0;
+  NET.reconnectNotice = reason || '连接中断';
+  lanSetStatus(NET.reconnectNotice + '，正在重连…');
+  lanUpdateNetHud();
+  lanReconnectLoop();
+}
+
+function lanReconnectAttempt() {
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = (msg, info) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (NET.reconnectDone === finish) NET.reconnectDone = null;
+      resolve({ msg: msg || null, info: info || null });
+    };
+    const timer = setTimeout(() => {
+      try { if (NET.ws) { NET.ws.onclose = null; NET.ws.close(); } } catch (e) { /* 忽略 */ }
+      NET.ws = null; NET.connected = false;
+      finish(null, { timeout: true });
+    }, 8500);
+    NET.reconnectDone = finish;
+    (async () => {
+      try {
+        await lanEnsureSocket(NET.ip, NET.port);
+        if (NET.role === 'host') {
+          NET.send({ type: 'rehost', room: NET.room, name: NET.name, hostKey: NET.hostKey, pid: NET.pid });
+        } else {
+          NET.send({ type: 'join', room: NET.room, name: NET.name, pass: NET.pass, pid: NET.pid });
+        }
+      } catch (e) {
+        finish(null, { connectFailed: true, message: e && e.message });
+      }
+    })();
+  });
+}
+
+async function lanReconnectLoop() {
+  const waitMs = ms => new Promise(r => setTimeout(r, ms));
+  while (NET.reconnecting && !NET.manualClose) {
+    NET.reconnectAttempts++;
+    if (NET.reconnectAttempts > 14) {
+      NET.reconnecting = false;
+      NET.reconnectNotice = '重连失败：请检查网络后退出房间重新加入';
+      lanSetStatus(NET.reconnectNotice);
+      lanUpdateNetHud();
+      return;
+    }
+    NET.reconnectNotice = `连接中断，正在重连（第 ${NET.reconnectAttempts} 次）…`;
+    lanUpdateNetHud();
+    const res = await lanReconnectAttempt();
+    if (NET.manualClose) return;
+    if (res.msg) {
+      NET.reconnecting = false;
+      NET.reconnectAttempts = 0;
+      NET.reconnectNotice = '';
+      NET.hostOffline = false;
+      NET.lastRecvAt = performance.now();
+      NET.lastAdaptAt = 0;
+      lanSetStatus('已重新连接房间，继续战斗');
+      lanUpdateNetHud(true);
+      if (NET.active) {
+        if (NET.role === 'host') lanSendSnapshot(); else lanSendState();
+      }
+      return;
+    }
+    const err = res.info && res.info.error;
+    if (err) {
+      if (err.code === 'roomExpired' || err.code === 'roomNotFound') {
+        NET.reconnecting = false;
+        NET.reconnectNotice = err.message || '房间已失效，请重新创建房间';
+        lanSetStatus(NET.reconnectNotice);
+        lanUpdateNetHud(true);
+        return;
+      }
+      if (err.code === 'badPassword') {
+        NET.reconnecting = false;
+        NET.reconnectNotice = '房间密码已变更，无法重连';
+        lanSetStatus(NET.reconnectNotice);
+        lanUpdateNetHud(true);
+        return;
+      }
+      // roomFull / 其他错误：继续重试
+    }
+    const delay = Math.min(8000, 900 * Math.pow(1.7, NET.reconnectAttempts - 1));
+    NET.reconnectNotice = `连接中断，${Math.max(1, Math.round(delay / 1000))} 秒后重试（第 ${NET.reconnectAttempts} 次）…`;
+    lanUpdateNetHud(true);
+    await waitMs(delay);
+  }
+}
+
 function lanEnsureSocket(ip, port) {
   return new Promise((resolve, reject) => {
     if (NET.ws && NET.ws.readyState === 1 && NET.ip === ip && NET.port === port) {
@@ -12568,7 +13921,7 @@ function lanEnsureSocket(ip, port) {
     }
     if (!ip) { reject(new Error('请输入主机 IP')); return; }
     try {
-      if (NET.ws) { try { NET.ws.onclose = null; NET.ws.close(); } catch (e) {} }
+      if (NET.ws) { try { NET.ws.onclose = null; NET.ws.close(); } catch (e) { /* 忽略 */ } }
       const wsProtocol = location.protocol === 'https:' ? 'wss' : 'ws';
       const wsDefaultPort = wsProtocol === 'wss' ? 443 : 80;
       const hostPart = Number(port) === wsDefaultPort ? ip : `${ip}:${port}`;
@@ -12581,24 +13934,37 @@ function lanEnsureSocket(ip, port) {
       const publicTarget = lanIsPublicDeploy() || !lanIsPrivateHost(ip);
       const timer = setTimeout(() => {
         if (!opened) {
-          try { ws.close(); } catch (e) {}
+          try { ws.onclose = null; ws.close(); } catch (e) { /* 忽略 */ }
           reject(new Error(publicTarget ? '连接超时（服务器可能正在冷启动，请等待约 1 分钟后重试）' : '连接超时'));
         }
       }, publicTarget ? 75000 : 4500);
       ws.onopen = () => {
         opened = true;
         clearTimeout(timer);
-        NET.connected = true;
+        if (NET.ws === ws) { NET.connected = true; NET.lastRecvAt = performance.now(); }
         resolve(ws);
       };
-      ws.onerror = () => {
-        if (!opened) { /* onclose 负责 reject */ }
-      };
-      ws.onclose = () => {
+      ws.onerror = () => { /* onclose 负责 reject/重连 */ };
+      ws.onclose = ev => {
         clearTimeout(timer);
-        NET.connected = false;
-        if (!opened) reject(new Error('连接失败'));
-        else if (NET.active) lanSetStatus('与主机的连接已断开');
+        const code = ev && ev.code;
+        const reason = ev && ev.reason;
+        if (!opened) {
+          if (NET.ws === ws) { NET.ws = null; NET.connected = false; }
+          reject(new Error('连接失败' + (code ? '（' + code + '）' : '') + (reason ? '：' + reason : '')));
+          return;
+        }
+        if (NET.ws === ws) { NET.connected = false; NET.ws = null; }
+        if (NET.reconnectDone) {
+          const cb = NET.reconnectDone;
+          NET.reconnectDone = null;
+          cb(null, { closed: true, code, reason });
+          return;
+        }
+        if (NET.manualClose) return;
+        if (NET.room || NET.active) {
+          lanStartReconnect('与服务器的连接已断开' + (code ? '（' + code + '）' : ''));
+        }
       };
       ws.onmessage = ev => {
         let msg;
@@ -12644,14 +14010,17 @@ async function lanCreateRoom() {
   if (!ip) { lanSetStatus('请输入主机 IP'); return; }
   try {
     await lanEnsureSocket(ip, port);
+    NET.manualClose = false;
     NET.name = lanName();
     NET.role = 'host';
+    NET.pass = (document.getElementById('lanPass')?.value || '').trim().slice(0, 16);
     NET.room = null;
+    NET.hostKey = '';
     lanRenderRooms([]);
     const btn = document.getElementById('lanStartBtn');
     if (btn) btn.style.display = 'none';
     lanSetStatus('正在创建房间 ...');
-    if (!NET.send({ type: 'create', name: NET.name, map: profile.map, mode: profile.mode, playMode: profile.playMode, theme: profile.theme })) {
+    if (!NET.send({ type: 'create', name: NET.name, pass: NET.pass, pid: NET.pid, map: profile.map, mode: profile.mode, playMode: profile.playMode, theme: profile.theme })) {
       lanSetStatus('连接尚未就绪');
     }
   } catch (e) {
@@ -12661,14 +14030,20 @@ async function lanCreateRoom() {
 }
 async function lanJoinRoom(code) {
   const { ip, port } = lanAddress();
-  if (!ip || !code) return;
+  code = String(code || '').trim().toUpperCase().slice(0, 4);
+  if (!ip || !code) { lanSetStatus('请输入 4 位房间号'); return; }
   try {
     await lanEnsureSocket(ip, port);
+    NET.manualClose = false;
     NET.name = lanName();
     NET.role = 'guest';
+    NET.pass = (document.getElementById('lanPass')?.value || '').trim().slice(0, 16);
     NET.room = code;
+    NET.hostKey = '';
     lanSetStatus(`正在加入 ${code} ...`);
-    NET.send({ type: 'join', room: code, name: NET.name });
+    if (!NET.send({ type: 'join', room: code, name: NET.name, pass: NET.pass, pid: NET.pid })) {
+      lanSetStatus('连接尚未就绪');
+    }
   } catch (e) {
     const publicTarget = lanIsPublicDeploy() || !lanIsPrivateHost(ip);
     lanSetStatus((publicTarget ? '加入失败（服务器可能在冷启动，请稍后重试）：' : '加入失败：') + e.message);
@@ -12713,29 +14088,100 @@ function lanRemotePlayReload(r, weaponId) {
 
 function lanHandleMessage(msg) {
   if (!msg || typeof msg.type !== 'string') return;
+  NET.lastRecvAt = performance.now();
   switch (msg.type) {
     case 'roomCreated': {
       NET.role = 'host';
       NET.room = msg.room;
+      if (msg.hostKey) NET.hostKey = msg.hostKey;
       lanApplyPlayersMeta(msg.players, msg.you);
-      lanSetStatus('房间已创建（' + lanRoomSettingsLabel(msg) + '），等待玩家加入');
+      if (NET.reconnectDone) { const cb = NET.reconnectDone; NET.reconnectDone = null; cb(msg); }
+      if (!NET.active) lanSetStatus('房间已创建（' + lanRoomSettingsLabel(msg) + '），等待玩家加入');
       const codeEl = document.getElementById('lanRoomCode');
       if (codeEl) codeEl.textContent = msg.room || '';
       const startBtn = document.getElementById('lanStartBtn');
       if (startBtn) startBtn.style.display = '';
       lanRenderPlayers(msg.players);
+      lanUpdateInviteUI();
+      lanUpdateNetHud(true);
       break;
     }
     case 'joined': {
       NET.role = 'guest';
       NET.room = msg.room;
       lanApplyPlayersMeta(msg.players, msg.you);
-      lanSetStatus('已加入房间（' + lanRoomSettingsLabel(msg) + '），等待主机开始');
+      if (msg.hostOffline) {
+        NET.hostOffline = true;
+        NET.hostGraceMs = 60000;
+        NET.hostOfflineUntil = performance.now() + NET.hostGraceMs;
+      } else if (!NET.reconnecting) {
+        NET.hostOffline = false;
+      }
+      if (NET.reconnectDone) { const cb = NET.reconnectDone; NET.reconnectDone = null; cb(msg); }
+      if (!(NET.active && NET.started)) {
+        lanSetStatus('已加入房间（' + lanRoomSettingsLabel(msg) + '），等待主机开始');
+      } else if (!NET.reconnecting) {
+        lanSetStatus('已重新连接房间，继续战斗');
+      }
       const codeEl = document.getElementById('lanRoomCode');
       if (codeEl) codeEl.textContent = msg.room || '';
       const startBtn = document.getElementById('lanStartBtn');
       if (startBtn) startBtn.style.display = 'none';
       lanRenderPlayers(msg.players);
+      lanUpdateInviteUI();
+      lanUpdateNetHud(true);
+      break;
+    }
+    case 'hostRejoined': {
+      NET.role = 'host';
+      NET.room = msg.room;
+      if (msg.hostKey) NET.hostKey = msg.hostKey;
+      NET.hostOffline = false;
+      lanApplyPlayersMeta(msg.players, msg.you);
+      if (NET.reconnectDone) { const cb = NET.reconnectDone; NET.reconnectDone = null; cb(msg); }
+      lanSetStatus(NET.active ? '已重新连接房间，队友连接已恢复' : '已恢复房间（' + lanRoomSettingsLabel(msg) + '）');
+      const codeEl = document.getElementById('lanRoomCode');
+      if (codeEl) codeEl.textContent = msg.room || '';
+      const startBtn = document.getElementById('lanStartBtn');
+      if (startBtn) startBtn.style.display = '';
+      lanRenderPlayers(msg.players);
+      lanUpdateInviteUI();
+      lanUpdateNetHud(true);
+      break;
+    }
+    case 'hostDisconnected': {
+      if (NET.role === 'guest') {
+        NET.hostOffline = true;
+        NET.hostGraceMs = Number(msg.graceMs) || 60000;
+        NET.hostOfflineUntil = performance.now() + NET.hostGraceMs;
+        lanSetStatus('主机掉线，等待主机重连（最多 ' + Math.round(NET.hostGraceMs / 1000) + ' 秒）…');
+        lanUpdateNetHud(true);
+      }
+      break;
+    }
+    case 'hostReconnected': {
+      if (NET.role === 'guest') {
+        NET.hostOffline = false;
+        NET.hostOfflineUntil = 0;
+        NET.lastRecvAt = performance.now();
+        NET.lastAdaptAt = 0;
+        lanSetStatus('主机已重新连接，继续战斗');
+        lanUpdateNetHud(true);
+      }
+      break;
+    }
+    case 'guestReconnected': {
+      if (NET.role === 'host') {
+        lanSetStatus(msg.message || '有队友重新连接');
+        lanUpdateNetHud(true);
+      }
+      break;
+    }
+    case 'guestLeft': {
+      if (NET.role === 'host') {
+        lanSetStatus('有队友离开房间');
+        lanUpdateNetHud(true);
+      }
       break;
     }
     case 'roomInfo': {
@@ -12747,11 +14193,8 @@ function lanHandleMessage(msg) {
           if (p && p.role === 'guest') keep.add('guest:' + p.id);
         }
         lanPruneRemotes(keep);
-        if (isPvpMode() && pvpState.scores.length) {
-          pvpState.scores = pvpState.scores.filter(sc => sc.id === 'host' || keep.has(sc.id));
-          pvpState.hudCache = '';
-          updatePvpHud();
-        }
+        // 断线队友的比分保留 60 秒等待重连；新开一局时由 pvpRebuildScores 重建
+        if (isPvpMode() && pvpState.scores.length) pvpState.hudCache = '';
       }
       break;
     }
@@ -12786,8 +14229,30 @@ function lanHandleMessage(msg) {
       break;
     case 'state':
       if (NET.role === 'host') {
-        lanUpsertRemote('guest:' + (msg.from || '1'), msg, { connId: msg.from });
+        const key = 'guest:' + (msg.from || '1');
+        const prevR = NET.remote.get(key);
+        const wasAlive = !!(prevR && prevR.alive);
+        lanUpsertRemote(key, msg, { connId: msg.from });
+        const r = NET.remote.get(key);
+        if (r) {
+          if (msg.weapon) r.stateWeapon = String(msg.weapon);
+          // 客人重新部署后武器/弹匣重置：清掉旧弹药记录（PvP）
+          if (!wasAlive && r.alive) pvpResetGuestGuard(key);
+          const seq = Number(msg.seq) || 0;
+          if (seq) {
+            if (r.rxSeq && seq > r.rxSeq) {
+              const gap = seq - r.rxSeq - 1;
+              if (gap > 0) r.rxLost = (r.rxLost || 0) + Math.min(8, gap);
+            }
+            r.rxSeq = seq;
+            r.rxRecv = (r.rxRecv || 0) + 1;
+          }
+          if (Number.isFinite(Number(msg.pingMs))) r.pingMs = Math.max(0, Math.round(Number(msg.pingMs)));
+        }
       }
+      break;
+    case 'fx':
+      if (NET.role === 'guest' && msg.ev) lanApplyFxEvent(msg.ev);
       break;
     case 'hit':
       if (NET.role === 'host') lanApplyHit(msg);
@@ -12809,11 +14274,14 @@ function lanHandleMessage(msg) {
         const attackerId = 'guest:' + Number(msg.from);
         const ar = NET.remote.get(attackerId);
         if (!ar || !ar.alive || ar.hp <= 0) break;
-        const dist = pvpDistanceBetween(attackerId, msg.targetId);
-        const res = pvpResolveHit(attackerId, msg.targetId, msg.weapon, msg.part, dist);
+        // P0-1：主机的射速/弹药/朝向/部位/限频校验；不合法请求直接忽略
+        const checks = pvpValidateGuestHit(attackerId, msg);
+        if (!checks) break;
+        const dist = checks.dist;
+        const res = pvpResolveHit(attackerId, msg.targetId, checks.weaponId, checks.part, dist);
         if (msg.from) NET.send({
           type: 'pvpFeedback', to: Number(msg.from),
-          damage: res ? res.damage : 0, part: msg.part || '', killed: !!(res && res.killed)
+          damage: res ? res.damage : 0, part: checks.part || '', killed: !!(res && res.killed)
         });
       }
       break;
@@ -12882,7 +14350,11 @@ function lanHandleMessage(msg) {
       break;
     }
     case 'reload': {
-      const r = NET.remote.get(lanSenderKey(msg.from));
+      const rkey = lanSenderKey(msg.from);
+      if (NET.role === 'host' && isPvpMode() && rkey && rkey.startsWith('guest:')) {
+        pvpTrackGuestReload(rkey, msg.weapon);
+      }
+      const r = NET.remote.get(rkey);
       if (r) {
         if (msg.weapon && msg.weapon !== r.weaponId && weaponModels[msg.weapon]) lanEquipRemoteWeapon(r, msg.weapon);
         lanRemotePlayReload(r, msg.weapon);
@@ -12892,6 +14364,9 @@ function lanHandleMessage(msg) {
     }
     case 'fire': {
       const key = lanSenderKey(msg.from);
+      if (NET.role === 'host' && isPvpMode() && key && key.startsWith('guest:')) {
+        pvpTrackGuestFire(key, msg.weapon);
+      }
       if (key && key !== NET.selfId && key !== 'host' && NET.role === 'host') {
         lanRemoteShoot(key, msg);
       } else if (key && key !== NET.selfId && NET.role === 'guest') {
@@ -12929,21 +14404,42 @@ function lanHandleMessage(msg) {
       if (NET.role === 'guest') gameOver(!!msg.victory);
       break;
     case 'hostLeft':
-      lanSetStatus('主机已离开房间');
+      lanSetStatus(msg.message || '主机已离开房间');
       NET.downed = false;
       NET.respawnT = 0;
+      NET.hostOffline = false;
+      NET.hostOfflineUntil = 0;
+      NET.room = null;
+      NET.pass = '';
+      NET.hostKey = '';
       hideDownOverlay();
       lanClearRemotes();
       lanClearBulletFx();
       NET.teamList = [];
+      lanUpdateInviteUI();
+      lanUpdateNetHud(true);
       if (NET.active) { NET.active = false; goMainMenu(); lanOpenPanel(); }
       break;
     case 'roomClosed':
       lanSetStatus('房间已关闭');
       break;
-    case 'error':
-      lanSetStatus(msg.message || '联机错误');
+    case 'error': {
+      const code = msg.code || '';
+      if (NET.reconnectDone) {
+        const cb = NET.reconnectDone;
+        NET.reconnectDone = null;
+        cb(null, { error: { code, message: msg.message || '联机错误' } });
+        break;
+      }
+      if (code === 'badPassword') { NET.room = null; lanSetStatus('房间密码错误，请检查密码后重试'); }
+      else if (code === 'roomFull') { NET.room = null; lanSetStatus('房间已满（最多 4 人）'); }
+      else if (code === 'roomNotFound') { NET.room = null; lanSetStatus('房间不存在：请确认房间号，并让主机先创建房间'); }
+      else if (code === 'roomExpired') { NET.room = null; lanSetStatus(msg.message || '房间已失效，请重新创建房间'); }
+      else lanSetStatus(msg.message || '联机错误');
+      lanUpdateInviteUI();
+      lanUpdateNetHud(true);
       break;
+    }
     default:
       break;
   }
@@ -12979,6 +14475,13 @@ function lanStartGame(role) {
   NET.started = true;
   NET.lastSnap = 0;
   NET.lastState = 0;
+  NET.lastRecvAt = performance.now();
+  NET.lastAdaptAt = 0;
+  NET.hostOffline = false;
+  NET.hostOfflineUntil = 0;
+  NET.reconnectAttempts = 0;
+  NET.reconnectNotice = '';
+  NET.pvpGuard = new Map();
   NET.downed = false;
   NET.respawnT = 0;
   NET.teamList = [];
@@ -12991,6 +14494,12 @@ function lanStartGame(role) {
       r.alive = true;
       r.hp = PVP_MAX_HP;
       r.maxHp = PVP_MAX_HP;
+      if (r.hpBg) r.hpBg.visible = false;
+      if (r.hpFill) r.hpFill.visible = false;
+      if (r.nameSprite && r.nameSprite.material) {
+        r.nameSprite.material.depthTest = true;
+        r.nameSprite.renderOrder = 0;
+      }
     }
   } else {
     lanClearRemotes();
@@ -13325,17 +14834,25 @@ function lanCreateRemotePlayer(name) {
   group.add(gunHolder);
 
   const nameSprite = lanMakeNameSprite(name || '队友');
+  const pvp = isPvpMode();
+  // PvP：名字牌不再穿透墙体；头顶血条完全移除，避免隔墙透视
+  if (pvp && nameSprite && nameSprite.material) {
+    nameSprite.material.depthTest = true;
+    nameSprite.renderOrder = 0;
+  }
   group.add(nameSprite);
 
   const hpBg = new THREE.Sprite(hpBgMat);
   hpBg.scale.set(1.0, 0.10, 1);
   hpBg.position.set(0, 2.02, 0);
+  hpBg.visible = !pvp;
   group.add(hpBg);
   const hpFill = new THREE.Sprite(new THREE.SpriteMaterial({
     color: 0x4fd8ff, transparent: true, opacity: 0.96, depthWrite: false, fog: false
   }));
   hpFill.scale.set(0.92, 0.06, 1);
   hpFill.position.set(0, 2.02, 0);
+  hpFill.visible = !pvp;
   group.add(hpFill);
 
   const ring = lanMakeAllyRing();
@@ -13363,8 +14880,9 @@ function lanSetRemoteAlive(r, alive) {
   if (r.alive === alive) return;
   r.alive = alive;
   if (r.ring) r.ring.visible = alive;
-  if (r.hpBg) r.hpBg.visible = alive;
-  if (r.hpFill) r.hpFill.visible = alive;
+  const showHp = alive && !isPvpMode();
+  if (r.hpBg) r.hpBg.visible = showHp;
+  if (r.hpFill) r.hpFill.visible = showHp;
   if (alive) {
     if (r.wasDown && state.running) showMetaToast(`${r.name || '队友'} 已重新部署`);
     r.wasDown = false;
@@ -13508,6 +15026,14 @@ function lanUpsertRemote(id, msg, opts = {}) {
   if (msg.maxHp) r.maxHp = Math.max(1, Number(msg.maxHp) || 150);
   if (msg.hp !== undefined) r.hp = clamp(Number(msg.hp) || 0, 0, 500);
   const alive = msg.alive !== undefined ? (!!msg.alive && r.hp > 0) : r.hp > 0;
+  if (isPvpMode()) {
+    if (r.nameSprite && r.nameSprite.material) {
+      r.nameSprite.material.depthTest = true;
+      r.nameSprite.renderOrder = 0;
+    }
+    if (r.hpBg) r.hpBg.visible = false;
+    if (r.hpFill) r.hpFill.visible = false;
+  }
   lanSetRemoteAlive(r, alive);
   lanUpdateRemoteHpBar(r);
   return r;
@@ -13547,8 +15073,13 @@ function lanRefreshRemoteAvatars() {
     NET.remote.set(id, r);
     lanEquipRemoteWeapon(r, r.weapon);
     if (r.ring) r.ring.visible = r.alive;
-    if (r.hpBg) r.hpBg.visible = r.alive;
-    if (r.hpFill) r.hpFill.visible = r.alive;
+    if (isPvpMode() && r.nameSprite && r.nameSprite.material) {
+      r.nameSprite.material.depthTest = true;
+      r.nameSprite.renderOrder = 0;
+    }
+    const showHp = r.alive && !isPvpMode();
+    if (r.hpBg) r.hpBg.visible = showHp;
+    if (r.hpFill) r.hpFill.visible = showHp;
     lanUpdateRemoteHpBar(r);
   }
 }
@@ -13748,11 +15279,13 @@ function lanPickTarget(x, z) {
 }
 
 /* 对任意玩家造成伤害：主机走本地，客人（主机侧）通过 damage 消息下发。
-   part 来自 playerHitTestSegment()，倍率只在主机侧施加一次；下发的 amount 已经是最终伤害。 */
-function lanDamageActor(id, amount, cause, part = null) {
+   part 来自 playerHitTestSegment()，倍率只在主机侧施加一次；下发的 amount 已经是最终伤害。
+   PvE 敌方子弹现在按武器自身倍率（weaponId + part）结算；近战/爆炸不传 weaponId，倍率为 1。 */
+function lanDamageActor(id, amount, cause, part = null, weaponId = null) {
   const base = Number(amount);
   if (!(base > 0)) return;
-  const mult = part ? (PLAYER_PART_MULT[part] || 1) : 1;
+  const def = weaponId ? WEAPON_DEFS[weaponId] : null;
+  const mult = (def && part) ? pvpPartMult(def, part) : 1;
   const dmg = Math.max(1, Math.round(base * mult));
   if (id === 'host') {
     damagePlayer(dmg, { cause: cause || 'enemy', part: part || '' });
@@ -13766,6 +15299,126 @@ function lanDamageActor(id, amount, cause, part = null) {
     if (r.connId) NET.send({ type: 'damage', to: r.connId, amount: dmg, cause: cause || 'enemy', part: part || '' });
     if (r.hp <= 0) lanSetRemoteAlive(r, false);
   }
+}
+
+/* ---------- P0-1 PvP 主机侧命中校验（防改包） ----------
+   主机根据自己维护的客人状态校验：
+   - 射速/弹药：fire/reload 消息维护虚拟弹匣；命中频率用令牌桶限制不能超过武器射速（霰弹按弹丸数）
+   - 距离/朝向：目标在合理距离内且位于客人面朝方向约 ±77° 内
+   - 部位/伤害上限：部位白名单；最终伤害仍由主机 pvpCalcDamage() 计算（爆头满伤为上限）
+   - 消息限频：1 秒最多 40 条、50ms 内最多 12 条 */
+const PVP_HIT_PARTS = ['head', 'chest', 'stomach', 'arms', 'legs', 'torso', 'limb'];
+
+function pvpGuardFor(attackerId) {
+  let g = NET.pvpGuard.get(attackerId);
+  if (!g) {
+    g = {
+      weapon: '', tokens: 2, lastAt: 0,
+      ammo: new Map(), recent: [], burstStart: 0, burstWin: 0
+    };
+    NET.pvpGuard.set(attackerId, g);
+  }
+  return g;
+}
+function pvpGuardAmmo(g, weaponId) {
+  const def = WEAPON_DEFS[weaponId];
+  if (!def) return null;
+  let st = g.ammo.get(weaponId);
+  if (!st) {
+    st = { ammo: Math.max(1, def.magSize || 1), max: Math.max(1, def.magSize || 1), reloadUntil: 0, hitsAllowed: 0, lastShotAt: 0 };
+    g.ammo.set(weaponId, st);
+  }
+  return st;
+}
+function pvpTrackGuestFire(attackerId, weaponId) {
+  const def = WEAPON_DEFS[weaponId];
+  if (!def) return;
+  const g = pvpGuardFor(attackerId);
+  const st = pvpGuardAmmo(g, weaponId);
+  if (!st) return;
+  const now = performance.now();
+  if (st.reloadUntil && now >= st.reloadUntil) { st.ammo = st.max; st.reloadUntil = 0; st.hitsAllowed = 0; }
+  if (st.reloadUntil) return;
+  if (st.ammo <= 0) return;
+  st.ammo -= 1;
+  // 这一发还在飞：预支对应的命中额度（普通武器 1，霰弹按弹丸数）
+  const pellets = Math.max(1, def.pellets || 1);
+  st.hitsAllowed = Math.min(st.max * pellets, (st.hitsAllowed || 0) + pellets);
+  st.lastShotAt = now;
+}
+function pvpTrackGuestReload(attackerId, weaponId) {
+  const def = WEAPON_DEFS[weaponId];
+  if (!def) return;
+  const g = pvpGuardFor(attackerId);
+  const st = pvpGuardAmmo(g, weaponId);
+  if (!st) return;
+  st.reloadUntil = performance.now() + Math.max(250, (def.reloadDur || 1) * 1000 * 0.8);
+  st.hitsAllowed = 0;
+}
+function pvpResetGuestGuard(attackerId) {
+  NET.pvpGuard.delete(attackerId);
+}
+function pvpValidateGuestHit(attackerId, msg) {
+  if (!(NET.active && NET.role === 'host') || !isPvpMode() || pvpState.ended) return null;
+  const r = NET.remote.get(attackerId);
+  if (!r || !r.alive || r.hp <= 0) return null;
+  const weaponId = String(msg.weapon || '');
+  const def = WEAPON_DEFS[weaponId];
+  if (!def) return null;
+  // 武器必须与客人最近一次状态上报一致（防临时切枪改包）
+  if (r.stateWeapon && r.stateWeapon !== weaponId) return null;
+  const targetId = String(msg.targetId || '');
+  if (!targetId || targetId === attackerId) return null;
+  const g = pvpGuardFor(attackerId);
+  const now = performance.now();
+  // 消息限频
+  g.recent = g.recent.filter(t => now - t < 1000);
+  if (g.recent.length >= 40) return null;
+  if (now - g.burstStart > 50) { g.burstStart = now; g.burstWin = 0; }
+  if (g.burstWin >= 12) return null;
+  // 弹药 / 换弹状态
+  const st = pvpGuardAmmo(g, weaponId);
+  if (st) {
+    if (st.reloadUntil) {
+      if (now < st.reloadUntil) return null;
+      st.ammo = st.max;
+      st.reloadUntil = 0;
+      st.hitsAllowed = 0;
+    }
+    if (st.ammo <= 0 && (st.hitsAllowed || 0) <= 0) return null;
+  }
+  // 射击冷却令牌桶（按武器射速与弹丸数）
+  const pellets = Math.max(1, def.pellets || 1);
+  const cap = Math.max(2, pellets);
+  const ratePerMs = pellets / Math.max(30, (def.fireInterval || 0.1) * 1000);
+  if (g.weapon !== weaponId) { g.weapon = weaponId; g.tokens = cap; g.lastAt = now; }
+  g.tokens = Math.min(cap, g.tokens + Math.max(0, now - g.lastAt) * ratePerMs);
+  g.lastAt = now;
+  if (g.tokens < 1) return null;
+  // 部位白名单
+  const part = String(msg.part || 'chest');
+  if (!PVP_HIT_PARTS.includes(part)) return null;
+  // 距离与朝向（使用主机自己存的坐标/朝向）
+  const pa = pvpActorPos(attackerId), pb = pvpActorPos(targetId);
+  if (!pa || !pb) return null;
+  const dist = pvpDistanceBetween(attackerId, targetId);
+  if (!Number.isFinite(dist) || dist > 140) return null;
+  if (dist > 2.2) {
+    const yawA = (r.target && Number.isFinite(r.target.yaw)) ? r.target.yaw : 0;
+    // 玩家前向向量 = (-sin(yaw), -cos(yaw))
+    const wantYaw = Math.atan2(-(pb.x - pa.x), -(pb.z - pa.z));
+    let diff = wantYaw - yawA;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    if (Math.abs(diff) > 1.35) return null;
+  }
+  // 单发伤害上限：最终伤害由主机计算，任何单发不会超过该武器爆头满伤
+  const maxSingle = pvpCalcDamage(weaponId, 'head', 0);
+  g.tokens -= 1;
+  if (st && (st.hitsAllowed || 0) > 0) st.hitsAllowed -= 1;
+  g.recent.push(now);
+  g.burstWin++;
+  return { dist, part, weaponId, maxSingle };
 }
 
 /* ---------- PvP 死斗：主机权威伤害 / 击杀 / 结算 ---------- */
@@ -14116,6 +15769,21 @@ function lanRemoveProxy(e) {
   e.alive = false;
 }
 function lanApplySnapshot(msg) {
+  // 丢包统计（按快照 seq 缺口估算）
+  {
+    const seq = Number(msg.seq) || 0;
+    if (seq) {
+      if (NET.rxSeq && seq > NET.rxSeq) {
+        const gap = seq - NET.rxSeq - 1;
+        if (gap > 0) NET.rxLost += Math.min(8, gap);
+      }
+      NET.rxSeq = seq;
+      NET.rxRecv += 1;
+      const total = NET.rxRecv + NET.rxLost;
+      NET.lossPct = total > 0 ? Math.min(100, Math.round((NET.rxLost / total) * 100)) : 0;
+      if (NET.rxRecv > 120) { NET.rxRecv = 0; NET.rxLost = 0; }
+    }
+  }
   if (msg.wave !== undefined) state.wave = msg.wave;
   if (msg.score !== undefined) state.score = msg.score;
   if (msg.kills !== undefined) state.kills = msg.kills;
@@ -14167,16 +15835,25 @@ function lanApplySnapshot(msg) {
       action: ed.action || 'idle', aim: ed.aim || null
     };
     if (ed.action === 'shoot' && prevAction !== 'shoot') playEnemyGunshotSound(e);
+    if (ed.action === 'reload' && prevAction !== 'reload') {
+      const wid = e.kind === 'boss' ? 'spas12' : (e.enemyWeapon || 'rm277');
+      playSampleAt(wid === 'spas12' ? 'reload_shotgun' : 'reload_rifle',
+        new THREE.Vector3(e.pos.x, 1.2, e.pos.z), 0.55, rand(0.95, 1.05),
+        { lowpass: 2600, refDistance: 1.8, maxDistance: 28, rolloffFactor: 1.1 });
+    }
     e.hp = ed.hp;
     e.maxHp = ed.maxHp || e.maxHp;
     e.isBoss = !!ed.isBoss;
     e.isElite = !!ed.isElite;
+    e.overheated = !!ed.overheated;
+    e.overheatDmgMult = Number(ed.overheatDmgMult) || 1.5;
     updateEnemyHpBar(e);
   }
   for (const e of [...enemies]) {
     if (e.netProxy && !seen.has(e.netId)) lanRemoveProxy(e);
   }
   lanSyncBulletsFromSnapshot(msg.bullets);
+  lanSyncFireZones(msg.fires);
   updateUI();
 }
 function lanApplyHit(msg) {
@@ -14201,6 +15878,8 @@ function lanSendState() {
   const speed = Math.hypot(player.vel.x, player.vel.z);
   NET.send({
     type: 'state',
+    seq: ++NET.stateSeq,
+    pingMs: NET.pingMs === null ? undefined : Math.round(NET.pingMs),
     x: player.pos.x, y: player.pos.y, z: player.pos.z,
     yaw, pitch,
     hp: state.health, maxHp: state.maxHealth,
@@ -14223,6 +15902,7 @@ function lanSendSnapshot() {
   const hostAlive = !NET.downed && state.health > 0 && state.running;
   const snap = {
     type: 'snapshot',
+    seq: ++NET.snapSeq,
     host: {
       id: 'host', name: NET.name,
       x: player.pos.x, y: player.pos.y, z: player.pos.z,
@@ -14246,7 +15926,8 @@ function lanSendSnapshot() {
     score: state.score,
     kills: state.kills,
     enemies: [],
-    bullets: []
+    bullets: [],
+    fires: fireZones.map(z => ({ id: z.id, x: z.x, z: z.z, r: z.radius, ttl: Math.max(0, z.ttl) }))
   };
   for (const [id, r] of NET.remote) {
     if (r.isHost) continue;
@@ -14260,10 +15941,12 @@ function lanSendSnapshot() {
   }
   for (const e of enemies) {
     if (!e.alive) continue;
-    let action = 'idle';
+    let action = e.actionKey || 'idle';
     if (e.chargeT > 0) action = 'aim';
-    else if (e.actions && e.currentAction === e.actions.run) action = 'run';
-    else if (e.actions && e.currentAction === e.actions.shoot) action = 'shoot';
+    else if (!e.actionKey) {
+      if (e.actions && e.currentAction === e.actions.run) action = 'run';
+      else if (e.actions && e.currentAction === e.actions.shoot) action = 'shoot';
+    }
     let aim = null;
     if (e.chargeT > 0) {
       aim = {
@@ -14283,6 +15966,9 @@ function lanSendSnapshot() {
       maxHp: e.maxHp,
       isBoss: !!e.isBoss,
       isElite: !!e.isElite,
+      overheated: !!e.overheated,
+      overheatDmgMult: e.overheatDmgMult || 1.5,
+      reloading: !!(e.reloadT > 0),
       action,
       aim
     });
@@ -14355,6 +16041,100 @@ function lanClearBulletFx() {
   lanBulletFx.clear();
 }
 
+/* ---------- v63 联机 PvE：主机特效/音效事件广播给客人 ---------- */
+let nextFxEventId = 1;
+function lanBroadcastFx(ev) {
+  if (!(NET.active && NET.role === 'host' && NET.connected)) return;
+  try { NET.send({ type: 'fx', n: nextFxEventId++, ...ev }); } catch (e) { /* 忽略 */ }
+}
+
+function lanApplyFxEvent(ev) {
+  if (!ev || typeof ev.kind !== 'string') return;
+  const x = Number(ev.x) || 0, y = Number(ev.y) || 0.5, z = Number(ev.z) || 0;
+  const pos = new THREE.Vector3(x, y, z);
+  switch (ev.kind) {
+    case 'explosion':
+      spawnExplosionFX(pos, ev.big ? { sheetScale: 1.15 } : undefined);
+      playExplosionSound(pos, { big: !!ev.big });
+      addShake(ev.big ? 0.30 : 0.18);
+      break;
+    case 'slamTelegraph':
+      spawnSlamTelegraphFX(new THREE.Vector3(x, 0, z), Number(ev.r) || 5.5, Number(ev.dur) || 0.55);
+      playSampleAt('fx_fuse', new THREE.Vector3(x, 0.4, z), 0.45, 0.82, {
+        lowpass: 1300, refDistance: 2.2, maxDistance: 45, rolloffFactor: 1.2
+      });
+      break;
+    case 'slam':
+      spawnSlamFX(new THREE.Vector3(x, 0.5, z), Number(ev.r) || 5.5);
+      playSlamSound(new THREE.Vector3(x, 0.5, z));
+      addShake(0.30);
+      break;
+    case 'blink':
+      spawnBurst(new THREE.Vector3(Number(ev.x1) || 0, 1.3, Number(ev.z1) || 0), 0xb06bff, 16, 7);
+      spawnBurst(new THREE.Vector3(Number(ev.x2) || 0, 1.3, Number(ev.z2) || 0), 0xb06bff, 16, 7);
+      playSampleAt('dash', new THREE.Vector3(Number(ev.x2) || 0, 1.2, Number(ev.z2) || 0), 0.5, 1.6, {
+        highpass: 160, refDistance: 2.2, maxDistance: 45, rolloffFactor: 1.2
+      });
+      break;
+    case 'blinkWarn': {
+      const p1 = new THREE.Vector3(Number(ev.x1) || 0, 1.2, Number(ev.z1) || 0);
+      const p2 = new THREE.Vector3(Number(ev.x2) || 0, 1.2, Number(ev.z2) || 0);
+      spawnBurst(p1, 0xb06bff, 12, 5);
+      spawnBurst(p2, 0xb06bff, 8, 4);
+      spawnSlamTelegraphFX(new THREE.Vector3(p2.x, 0, p2.z), 1.5, Number(ev.dur) || 0.35, 0xb06bff, 0x8a3aff);
+      playSampleAt('dash', p1, 0.30, 1.8, {
+        highpass: 180, refDistance: 2.0, maxDistance: 45, rolloffFactor: 1.2
+      });
+      break;
+    }
+    case 'summon':
+      spawnBurst(pos, 0xff6a3a, 18, 8);
+      playSampleAt('fx_explosion_c', pos, 0.4, 0.8, {
+        lowpass: 1800, refDistance: 2.4, maxDistance: 45, rolloffFactor: 1.2
+      });
+      break;
+    case 'enemyReload':
+      playSampleAt(ev.weapon === 'spas12' ? 'reload_shotgun' : 'reload_rifle', pos, 0.6, rand(0.94, 1.05), {
+        lowpass: 2600, refDistance: 1.8, maxDistance: 30, rolloffFactor: 1.1
+      });
+      break;
+    case 'bossVent':
+      spawnBurst(pos, 0xffd7a8, 20, 7);
+      playSampleAt('fx_fire_ignite', pos, 0.6, 0.72, {
+        lowpass: 2600, refDistance: 2.4, maxDistance: 45, rolloffFactor: 1.15
+      });
+      break;
+    case 'fireBomb':
+      spawnFirebombVisual(
+        { x: ev.x, y: ev.y || 1.5, z: ev.z },
+        { x: ev.tx, z: ev.tz },
+        Number(ev.dur) || 0.85
+      );
+      playSampleAt('fx_fuse', new THREE.Vector3(ev.x || 0, ev.y || 1.4, ev.z || 0), 0.42, 0.9, {
+        lowpass: 1600, refDistance: 2.0, maxDistance: 40, rolloffFactor: 1.2
+      });
+      break;
+    case 'fireIgnite': {
+      const id = Number(ev.id) || 0;
+      let zone = id ? fireZones.find(zz => zz.id === id) : null;
+      if (!zone) {
+        createFireZone({
+          id: id || undefined, x, z,
+          radius: Number(ev.r) || 3.2,
+          ttl: Number(ev.ttl) || 4.0,
+          visualOnly: true
+        });
+      }
+      spawnExplosionFX(pos, { sheetScale: 0.65 });
+      playFireIgniteSound(pos);
+      addShake(0.12);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
 /* 远端玩家投出的手雷：只同步轨迹和爆炸表现，伤害仍由投掷方 / 主机结算 */
 function lanSpawnGrenadeVisual(msg) {
   if (!msg) return;
@@ -14373,8 +16153,17 @@ function lanSpawnGrenadeVisual(msg) {
 
 /* 退出联机房间回到单机（例如主菜单里点了“开始行动”） */
 function lanDisconnectToSolo() {
-  if (!NET.active && !NET.connected && !NET.ws) return;
-  try { NET.send({ type: 'leave' }); } catch (e) { /* 忽略 */ }
+  if (!NET.active && !NET.connected && !NET.ws) {
+    NET.manualClose = false;
+    return;
+  }
+  NET.manualClose = true;
+  if (NET.reconnectTimer) { clearTimeout(NET.reconnectTimer); NET.reconnectTimer = null; }
+  NET.reconnectDone = null;
+  NET.reconnecting = false;
+  NET.reconnectAttempts = 0;
+  NET.reconnectNotice = '';
+  try { NET.send({ type: 'leave', close: NET.role === 'host' }); } catch (e) { /* 忽略 */ }
   if (NET.ws) {
     try { NET.ws.onclose = null; NET.ws.close(); } catch (e) { /* 忽略 */ }
   }
@@ -14384,14 +16173,26 @@ function lanDisconnectToSolo() {
   NET.started = false;
   NET.role = null;
   NET.room = null;
+  NET.pass = '';
+  NET.hostKey = '';
+  NET.hostId = null;
+  NET.hostOffline = false;
+  NET.hostOfflineUntil = 0;
   NET.downed = false;
   NET.respawnT = 0;
   NET.teamList = [];
   NET.roomPlayers = [];
+  NET.rxSeq = 0; NET.rxRecv = 0; NET.rxLost = 0; NET.lossPct = 0;
+  NET.snapSeq = 0; NET.stateSeq = 0;
+  NET.pvpGuard = new Map();
+  NET.lastRecvAt = 0;
   lanClearRemotes();
   lanClearBulletFx();
   hideDownOverlay();
   lanHudHtmlCache = '';
+  lanUpdateInviteUI();
+  lanUpdateNetHud(true);
+  NET.manualClose = false;
 }
 
 /* 房主在同一房间重新开始，客人收到 start 后自动跟随重开 */
@@ -14415,12 +16216,71 @@ function exitGameToMainMenu() {
   else goMainMenu();
 }
 
+let lastNetHudAt = 0;
+function lanUpdateNetHud(force = false) {
+  const el = document.getElementById('netHud');
+  if (!el) return;
+  const now = performance.now();
+  if (!force && now - lastNetHudAt < 300) return;
+  lastNetHudAt = now;
+  const show = NET.active || NET.room || NET.connected || NET.reconnecting || NET.hostOffline;
+  if (!show) { el.classList.add('hide'); return; }
+  el.classList.remove('hide');
+  if (NET.reconnecting) {
+    el.className = 'warn';
+    el.textContent = NET.reconnectNotice || '连接中断，正在重连…';
+    return;
+  }
+  if (NET.hostOffline) {
+    const until = NET.hostOfflineUntil || (now + (NET.hostGraceMs || 0));
+    const left = Math.max(0, Math.ceil((until - now) / 1000));
+    el.className = 'warn';
+    el.textContent = left > 0 ? `主机掉线，等待重连（剩余 ${left}s）…` : '主机仍未重连，可退出房间重新加入';
+    return;
+  }
+  if (!NET.connected) {
+    if (!NET.room) { el.classList.add('hide'); return; }
+    el.className = 'warn';
+    el.textContent = '连接已断开';
+    return;
+  }
+  let loss = NET.lossPct || 0;
+  let extra = '';
+  if (NET.role === 'host' && NET.remote && NET.remote.size) {
+    let recv = 0, lost = 0, psum = 0, pn = 0;
+    for (const r of NET.remote.values()) {
+      if (!r || r.isHost) continue;
+      recv += r.rxRecv || 0;
+      lost += r.rxLost || 0;
+      if (Number.isFinite(r.pingMs)) { psum += r.pingMs; pn++; }
+    }
+    if (recv + lost > 0) loss = Math.round((lost / (recv + lost)) * 100);
+    if (pn) extra = ` · 队友 ${Math.round(psum / pn)}ms`;
+  }
+  const ping = NET.pingMs === null ? '--' : Math.round(NET.pingMs);
+  const hz = Math.round(1000 / (NET.snapInterval || 60));
+  el.className = (loss > 8 || (NET.pingMs !== null && NET.pingMs > 250)) ? 'bad' : '';
+  el.textContent = `延迟 ${ping}ms · 丢包 ${loss}%${extra} · ${hz}Hz`;
+}
+
 function lanTick(dt) {
   // 队友模型动画与位置插值（主机、客人两侧都要跑）
   for (const r of NET.remote.values()) lanUpdateRemote(r, dt);
   if (NET.role === 'guest') lanUpdateBulletFx(dt);
+  lanUpdateNetHud();
 
   if (!NET.connected) return;
+
+  // 连接保活检测：活跃对局中长时间收不到任何消息就判定断线并自动重连
+  const watchdogNow = performance.now();
+  if (NET.active && NET.lastRecvAt && !NET.hostOffline && watchdogNow - NET.lastRecvAt > 9500) {
+    NET.lastRecvAt = watchdogNow;
+    try { if (NET.ws) { NET.ws.onclose = null; NET.ws.close(); } } catch (e) { /* 忽略 */ }
+    NET.ws = null;
+    NET.connected = false;
+    lanStartReconnect('连接超时（长时间未收到数据）');
+    return;
+  }
 
   // 延迟测量（服务端直接回 pong）；未开局时也低频保活，
   // 因为 Render 免费实例靠 WebSocket 消息保持不休眠。
@@ -14443,13 +16303,14 @@ function lanTick(dt) {
 
   if (!state.running) return;
   const now = performance.now();
+  const netInterval = lanNetIntervalMs();
   if (NET.role === 'host') {
-    if (now - NET.lastSnap > 100) {
+    if (now - NET.lastSnap > netInterval) {
       NET.lastSnap = now;
       lanSendSnapshot();
     }
   } else if (NET.role === 'guest') {
-    if (now - NET.lastState > 100) {
+    if (now - NET.lastState > netInterval) {
       NET.lastState = now;
       lanSendState();
     }
@@ -14481,6 +16342,31 @@ function lanTick(dt) {
       if (e.target.closest('.option-chip')) setTimeout(lanPushRoomSettings, 0);
     });
   }
+  const joinBtn = document.getElementById('lanJoinBtn');
+  if (joinBtn) joinBtn.addEventListener('click', () => {
+    lanJoinRoom(document.getElementById('lanRoomInput')?.value || '');
+  });
+  const roomInput = document.getElementById('lanRoomInput');
+  if (roomInput) roomInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); lanJoinRoom(roomInput.value); }
+  });
+  const copyInviteBtn = document.getElementById('lanCopyInviteBtn');
+  if (copyInviteBtn) copyInviteBtn.addEventListener('click', lanCopyInvite);
+  // 邀请链接：?room=XXXX 自动打开联机面板并填入房间号
+  try {
+    const inviteRoom = new URLSearchParams(location.search).get('room');
+    if (inviteRoom) setTimeout(lanOpenPanel, 0);
+  } catch (e) { /* 忽略 */ }
+  window.addEventListener('online', () => {
+    if (NET.room && !NET.connected && !NET.reconnecting && !NET.manualClose) {
+      lanStartReconnect('网络已恢复，正在重连');
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && NET.room && !NET.connected && !NET.reconnecting && !NET.manualClose) {
+      lanStartReconnect('回到前台，正在重连');
+    }
+  });
   if (location.search.includes('host=1')) setTimeout(lanOpenPanel, 0);
 })();
 
@@ -14590,6 +16476,10 @@ function animate(now) {
     updatePickups(dt);
     updateGrenades(dt);
     updateExplosionFX(dt);
+    updateSlamFX(dt);
+    updateFireZones(dt);
+    updateFlyingBombs(dt);
+    updateHostFirebombs(dt);
     if (!(NET.active && NET.role === 'guest')) updateWaveManager(dt);
     lanTick(dt);
   } else {

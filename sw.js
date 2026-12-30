@@ -1,4 +1,4 @@
-const CACHE = 'sector-zero-v59';
+const CACHE = 'sector-zero-v64';
 const CORE = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png',
@@ -6,7 +6,12 @@ const CORE = [
   './textures.js', './sounds.js', './three.module.js',
   './GLTFLoader.js', './BufferGeometryUtils.js', './SkeletonUtils.js', './swat.glb',
   './ally.glb', './ual1.glb',
-  './art-mode-survival.svg', './art-mode-boss.svg', './art-mode-pvp.svg', './art-cloud.svg'
+  './art-mode-survival.svg', './art-mode-boss.svg', './art-mode-pvp.svg', './art-cloud.svg',
+  './fx/fx_explosion_sheet.png', './fx/fx_smoke_strip.png',
+  './fx/fx_explosion_a.ogg', './fx/fx_explosion_b.ogg', './fx/fx_explosion_c.ogg',
+  './fx/fx_explosion_big.ogg', './fx/fx_explosion_chunky.mp3',
+  './fx/fx_slam.ogg', './fx/fx_slam_hit.oga', './fx/fx_slam_crack.oga', './fx/fx_impact_hit.oga',
+  './fx/fx_fire_ignite.ogg', './fx/fx_fuse.ogg', './fx/fx_fire_loop.mp3'
 ];
 
 self.addEventListener('install', e => {
