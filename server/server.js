@@ -45,6 +45,18 @@ try {
 } catch (e) { tlsCredentials = null; }
 const rooms = new Map();
 const clients = new Set();
+const HOST_GRACE_MS = 60 * 1000; // 主机意外断线后房间保留 60 秒，允许用 hostKey 重连
+function hashPass(pass) {
+  const p = String(pass || '').slice(0, 32);
+  return p ? crypto.createHash('sha256').update(p).digest('hex') : '';
+}
+function cleanPid(v) {
+  const n = Number(v);
+  return (Number.isInteger(n) && n > 0 && n < 2147483647) ? n : 0;
+}
+function sendError(conn, code, message) {
+  send(conn, { type: 'error', code, message });
+}
 let currentLanUrls = [];
 let currentHttpsUrls = [];
 const LAN_ADDRESS_FILE = path.join(__dirname, 'lan-address.txt');
@@ -110,6 +122,8 @@ const MIME = {
   '.gltf': 'model/gltf+json',
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
+  '.oga': 'audio/ogg',
+  '.ogg': 'audio/ogg',
   '.svg': 'image/svg+xml'
 };
 
@@ -126,13 +140,15 @@ function sendJson(res, obj, status = 200) {
 function roomInfo() {
   return Array.from(rooms.values()).map(room => ({
     code: room.code,
-    host: room.host.name,
+    host: room.hostName || (room.host && room.host.name) || '主机',
     players: 1 + room.clients.size,
     maxPlayers: 4,
     map: room.map || 'training',
     mode: room.mode || 'standard',
     playMode: room.playMode || 'survival',
-    theme: room.theme || 'day'
+    theme: room.theme || 'day',
+    locked: !!room.pass,
+    hostOffline: !!room.hostOffline
   }));
 }
 
@@ -147,7 +163,7 @@ function makeRoomCode() {
 }
 
 function listPlayers(room) {
-  const list = [{ id: room.host.id, name: room.host.name, role: 'host' }];
+  const list = [{ id: room.hostId || (room.host && room.host.id) || 1, name: room.hostName || (room.host && room.host.name) || '主机', role: 'host' }];
   for (const c of room.clients.values()) list.push({ id: c.id, name: c.name, role: 'guest' });
   return list;
 }
@@ -571,17 +587,36 @@ function closeConn(conn) {
   leaveRoom(conn);
   try { conn.socket.end(); } catch (e) {}
 }
+function closeRoomNow(room, message) {
+  if (!room) return;
+  if (room.graceTimer) { clearTimeout(room.graceTimer); room.graceTimer = null; }
+  for (const c of room.clients.values()) {
+    c.room = null;
+    send(c, { type: 'hostLeft', message: message || '主机已离开房间' });
+  }
+  if (room.host) { room.host.room = null; }
+  rooms.delete(room.code);
+}
 function leaveRoom(conn) {
   const room = conn.room;
   if (!room) return;
   conn.room = null;
   if (conn.role === 'host') {
-    send(room.host, { type: 'roomClosed' });
-    for (const c of room.clients.values()) send(c, { type: 'hostLeft' });
-    rooms.delete(room.code);
+    if (rooms.get(room.code) !== room) return;
+    // 主机意外断线：保留房间 60 秒等待重连；超时后通知客人并关闭房间
+    room.host = null;
+    room.hostOffline = true;
+    broadcast(room, { type: 'hostDisconnected', graceMs: HOST_GRACE_MS, hostName: room.hostName });
+    if (room.graceTimer) clearTimeout(room.graceTimer);
+    room.graceTimer = setTimeout(() => {
+      if (room.hostOffline && rooms.get(room.code) === room) {
+        closeRoomNow(room, '主机掉线超过 60 秒，房间已关闭');
+      }
+    }, HOST_GRACE_MS);
   } else {
     room.clients.delete(conn.id);
     broadcast(room, { type: 'roomInfo', room: room.code, players: listPlayers(room) });
+    if (room.host) send(room.host, { type: 'guestLeft', id: conn.id });
   }
 }
 function handleMessage(conn, text) {
@@ -589,15 +624,34 @@ function handleMessage(conn, text) {
   try { msg = JSON.parse(text); } catch (e) { return; }
   if (!msg || typeof msg.type !== 'string') return;
 
+  // 基础限频：防刷屏/放大攻击；PvP 命中消息单独更严格限频
+  const nowMs = Date.now();
+  if (!conn.rate || nowMs - conn.rate.t > 1000) conn.rate = { t: nowMs, n: 0, hits: 0 };
+  conn.rate.n++;
+  if (conn.rate.n > 260) return;
+  if (msg.type === 'pvpHit') {
+    conn.rate.hits++;
+    if (conn.rate.hits > 32) return;
+  }
+
   if (msg.type === 'create') {
     if (conn.room) return;
     const code = makeRoomCode();
+    const pid = cleanPid(msg.pid);
+    if (pid && !Array.from(clients).some(c => c !== conn && !c.closed && c.id === pid)) conn.id = pid;
     conn.role = 'host';
     conn.name = String(msg.name || '主机').slice(0, 16);
     const room = {
       code,
       host: conn,
+      hostId: conn.id,
+      hostName: conn.name,
+      hostKey: crypto.randomBytes(12).toString('hex'),
+      pass: hashPass(msg.pass),
       clients: new Map(),
+      hostOffline: false,
+      graceTimer: null,
+      started: false,
       map: msg.map || 'training',
       mode: msg.mode || 'standard',
       playMode: msg.playMode || 'survival',
@@ -605,21 +659,73 @@ function handleMessage(conn, text) {
     };
     conn.room = room;
     rooms.set(code, room);
-    send(conn, { type: 'roomCreated', room: code, you: conn.id, players: listPlayers(room), map: room.map, mode: room.mode, playMode: room.playMode, theme: room.theme });
+    send(conn, {
+      type: 'roomCreated', room: code, you: conn.id, hostKey: room.hostKey,
+      players: listPlayers(room), map: room.map, mode: room.mode,
+      playMode: room.playMode, theme: room.theme, locked: !!room.pass
+    });
     return;
   }
   if (msg.type === 'join') {
     if (conn.room) return;
     const room = rooms.get(String(msg.room || '').toUpperCase());
-    if (!room) { send(conn, { type: 'error', message: '房间不存在' }); return; }
-    if (room.clients.size >= 3) { send(conn, { type: 'error', message: '房间已满' }); return; }
+    if (!room) { sendError(conn, 'roomNotFound', '房间不存在'); return; }
+    if (room.pass && hashPass(msg.pass) !== room.pass) {
+      sendError(conn, 'badPassword', '房间密码错误');
+      return;
+    }
+    const pid = cleanPid(msg.pid);
+    let old = pid ? room.clients.get(pid) : null;
+    if (room.clients.size >= 3 && !old) { sendError(conn, 'roomFull', '房间已满'); return; }
+    // 同一玩家重连：替换旧连接，沿用同一个 id（主机端队友/比分不丢失）
+    if (old && old !== conn) {
+      old.room = null;
+      room.clients.delete(pid);
+      try { old.closed = true; old.socket.destroy(); } catch (e) { /* 忽略 */ }
+      clients.delete(old);
+    }
+    if (pid) {
+      const takenByOther = Array.from(clients).some(c => c !== conn && !c.closed && c.id === pid);
+      if (!takenByOther) conn.id = pid;
+    }
     conn.role = 'guest';
     conn.name = String(msg.name || '玩家').slice(0, 16);
     conn.room = room;
     room.clients.set(conn.id, conn);
-    send(conn, { type: 'joined', room: room.code, you: conn.id, players: listPlayers(room), map: room.map, mode: room.mode, playMode: room.playMode, theme: room.theme });
+    send(conn, {
+      type: 'joined', room: room.code, you: conn.id, players: listPlayers(room),
+      map: room.map, mode: room.mode, playMode: room.playMode, theme: room.theme,
+      hostOffline: !!room.hostOffline, started: !!room.started, locked: !!room.pass
+    });
     broadcast(room, { type: 'roomInfo', room: room.code, players: listPlayers(room) });
-    send(room.host, { type: 'guestJoined', id: conn.id, name: conn.name });
+    if (room.host) {
+      send(room.host, { type: 'guestJoined', id: conn.id, name: conn.name });
+      const st = room.started ? '（对局进行中，已恢复连接）' : '';
+      send(room.host, { type: 'guestReconnected', id: conn.id, name: conn.name, message: `玩家 ${conn.name} 已重新连接${st}` });
+    }
+    return;
+  }
+  if (msg.type === 'rehost') {
+    if (conn.room) return;
+    const room = rooms.get(String(msg.room || '').toUpperCase());
+    if (!room || !room.hostOffline || msg.hostKey !== room.hostKey) {
+      sendError(conn, 'roomExpired', '房间已失效（服务器重启或等待超时），请重新创建房间');
+      return;
+    }
+    if (room.graceTimer) { clearTimeout(room.graceTimer); room.graceTimer = null; }
+    conn.id = room.hostId;
+    conn.role = 'host';
+    conn.name = room.hostName;
+    conn.room = room;
+    room.host = conn;
+    room.hostOffline = false;
+    send(conn, {
+      type: 'hostRejoined', room: room.code, you: conn.id, players: listPlayers(room),
+      map: room.map, mode: room.mode, playMode: room.playMode, theme: room.theme,
+      started: !!room.started, locked: !!room.pass
+    });
+    broadcast(room, { type: 'hostReconnected' }, conn);
+    broadcast(room, { type: 'roomInfo', room: room.code, players: listPlayers(room) }, conn);
     return;
   }
   if (msg.type === 'start') {
@@ -630,7 +736,16 @@ function handleMessage(conn, text) {
     return;
   }
   if (msg.type === 'ping') { send(conn, { type: 'pong', t: msg.t || 0 }); return; }
-  if (msg.type === 'leave') { leaveRoom(conn); return; }
+  if (msg.type === 'leave') {
+    if (msg.close && conn.role === 'host' && conn.room) {
+      const room = conn.room;
+      conn.room = null;
+      closeRoomNow(room, '主机已离开房间');
+    } else {
+      leaveRoom(conn);
+    }
+    return;
+  }
   if (msg.type === 'roomSettings') {
     if (conn.role === 'host' && conn.room) {
       if (typeof msg.map === 'string' && msg.map) conn.room.map = msg.map.slice(0, 20);
