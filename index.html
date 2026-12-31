@@ -1962,7 +1962,7 @@ body.pvp-mode #grenadeBtn{display:none!important;}
     <button type="button" id="exportCfgBtn">导出设置 / 布局</button>
     <button type="button" id="importCfgBtn">导入设置 / 布局</button>
   </div>
-    <div class="set-note" style="opacity:.55;font-size:10px;margin-top:6px;">版本 v65 · Service Worker 不缓存云存档/联机接口</div>
+    <div class="set-note" style="opacity:.55;font-size:10px;margin-top:6px;">版本 v68 · 大仓按参考图重做 / 不规则甲板 / 旋转箱堆</div>
   </div>
   <button id="setClose" class="set-close">完 成</button>
 </div>
@@ -2065,6 +2065,18 @@ body.pvp-mode #grenadeBtn{display:none!important;}
             <button type="button" class="map-card" data-map="training">
               <span class="map-prev" data-map-prev="training"></span>
               <span class="map-info"><b>废弃训练场</b><small>开阔对称 · 练枪</small></span>
+            </button>
+            <button type="button" class="map-card" data-map="warehouse">
+              <span class="map-prev" data-map-prev="warehouse"></span>
+              <span class="map-info"><b>大仓</b><small>按图重做 · 二层走道</small></span>
+            </button>
+            <button type="button" class="map-card" data-map="pvp_facility">
+              <span class="map-prev" data-map-prev="pvp_facility"></span>
+              <span class="map-info"><b>铁幕工厂</b><small>中央反应堆 · 多路掩体</small></span>
+            </button>
+            <button type="button" class="map-card" data-map="dust">
+              <span class="map-prev" data-map-prev="dust"></span>
+              <span class="map-info"><b>沙城废墟</b><small>沙色巷战 · 掩体</small></span>
             </button>
           </div>
         </div>
@@ -2232,6 +2244,7 @@ body.pvp-mode #grenadeBtn{display:none!important;}
         <button type="button" class="option-chip" data-map="training">废弃训练场</button>
         <button type="button" class="option-chip" data-map="dust">沙城废墟</button>
         <button type="button" class="option-chip" data-map="pvp_facility">铁幕工厂</button>
+        <button type="button" class="option-chip" data-map="warehouse">大仓</button>
       </div>
     </div>
     <div class="lan-actions">
@@ -2396,7 +2409,7 @@ let allyAssetsReady = false;
    ========================================================= */
 function initPWA() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js?v=65', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=68', { updateViaCache: 'none' })
       .then(reg => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {
@@ -2840,7 +2853,7 @@ try {
     if (!MODE_DEFS[profile.mode]) profile.mode = 'standard';
     if (!PLAY_MODES[profile.playMode]) profile.playMode = 'survival';
     if (!THEME_DEFS[profile.theme]) profile.theme = 'day';
-    if (!['training', 'dust', 'pvp_facility'].includes(profile.map)) profile.map = 'training';
+    if (!['training', 'dust', 'pvp_facility', 'warehouse'].includes(profile.map)) profile.map = 'training';
   }
 } catch (e) { /* 忽略 */ }
 
@@ -3454,6 +3467,32 @@ muzzleTex2.wrapS = muzzleTex2.wrapT = THREE.ClampToEdgeWrapping;
 const muzzleTex3 = loadGameTexture(TEX.muzzle3, 1, 1);
 muzzleTex3.wrapS = muzzleTex3.wrapT = THREE.ClampToEdgeWrapping;
 
+/* v67：CS 风格 CC0 地图贴图（Poly Haven） */
+function loadMapTexture(url, repeatX = 1, repeatY = 1) {
+  const t = texLoader.load(url);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeatX, repeatY);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+const mapFloorTex = loadMapTexture('./tex/floor_concrete.jpg', 40, 40);
+/* v68：大仓甲板多边形地面贴图（ShapeGeometry 的 UV 是米制坐标，repeat 0.235 ≈ 4.25m 一格） */
+let warehouseDeckTex = null;
+function getWarehouseDeckTex() {
+  if (!warehouseDeckTex) {
+    warehouseDeckTex = mapFloorTex.clone();
+    warehouseDeckTex.wrapS = warehouseDeckTex.wrapT = THREE.RepeatWrapping;
+    warehouseDeckTex.repeat.set(0.235, 0.235);
+    warehouseDeckTex.needsUpdate = true;
+  }
+  return warehouseDeckTex;
+}
+const mapConcreteTex = loadMapTexture('./tex/wall_concrete_block.jpg', 2, 2);
+const mapBrickTex = loadMapTexture('./tex/wall_brick.jpg', 2, 2);
+const mapMetalTex = loadMapTexture('./tex/metal_corrugated.jpg', 1.5, 1.5);
+const mapWoodTex = loadMapTexture('./tex/wood_crate.jpg', 1.5, 1.5);
+
 /* =========================================================
    3. 光照 —— 太阳 + 白云
    ========================================================= */
@@ -3618,8 +3657,8 @@ function applySceneTheme(theme) {
     sunHalo.material.color.setHex(0x9fb8ff);
     sunHalo.material.opacity = 0.34;
     clouds.forEach(c => { c.visible = false; });
-    ground.material.color.setHex(profile.map === 'dust' ? 0x8f7d5e : profile.map === 'pvp_facility' ? 0x2c3842 : 0x7a8aa0);
-    renderer.toneMappingExposure = 0.92;
+    ground.material.color.setHex(profile.map === 'dust' ? 0x9a8a72 : profile.map === 'pvp_facility' ? 0x6f7884 : profile.map === 'warehouse' ? 0x6f7c78 : 0xc6cfd4);
+    renderer.toneMappingExposure = 0.95;
   } else {
     scene.background.setHex(0xb3a486);
     scene.fog.color.setHex(0xc2b293);
@@ -3639,8 +3678,52 @@ function applySceneTheme(theme) {
     sunHalo.material.color.setHex(0xffd9a0);
     sunHalo.material.opacity = 0.82;
     clouds.forEach(c => { c.visible = true; });
-    ground.material.color.setHex(profile.map === 'dust' ? 0xc9b384 : profile.map === 'pvp_facility' ? 0x7d8884 : 0xd8c9ad);
+    ground.material.color.setHex(profile.map === 'dust' ? 0xd8c4a0 : profile.map === 'pvp_facility' ? 0xbfc6c8 : profile.map === 'warehouse' ? 0xc4cdc8 : 0xd6dde2);
     renderer.toneMappingExposure = 1.0;
+  }
+  // v67：训练场固定为明亮白天；大仓白天也改成明亮工业光（不再是尘霾黄）
+  if (profile.map === 'training') {
+    scene.background.setHex(0x8fc8f5);
+    scene.fog.color.setHex(0xd4e8fb);
+    scene.fog.density = 0.0038;
+    hemi.color.setHex(0xffffff);
+    hemi.groundColor.setHex(0xb9c0c6);
+    hemi.intensity = 1.4;
+    ambient.color.setHex(0xffffff);
+    ambient.intensity = 0.6;
+    sunLight.color.setHex(0xfff6e3);
+    sunLight.intensity = 4.1;
+    fill1.color.setHex(0xffe4c0);
+    fill1.intensity = 0.55;
+    fill2.color.setHex(0xbfe3ff);
+    fill2.intensity = 0.45;
+    sunCore.material.color.setHex(0xfff8e6);
+    sunHalo.material.color.setHex(0xfff0cc);
+    sunHalo.material.opacity = 0.86;
+    clouds.forEach(c => { c.visible = true; });
+    ground.material.color.setHex(0xffffff);
+    renderer.toneMappingExposure = 1.1;
+  } else if (profile.map === 'warehouse' && !night) {
+    scene.background.setHex(0x9dbbd4);
+    scene.fog.color.setHex(0xc3d5e2);
+    scene.fog.density = 0.0046;
+    hemi.color.setHex(0xf4fbff);
+    hemi.groundColor.setHex(0xaeb4b0);
+    hemi.intensity = 1.28;
+    ambient.color.setHex(0xffffff);
+    ambient.intensity = 0.5;
+    sunLight.color.setHex(0xfff2dc);
+    sunLight.intensity = 3.5;
+    fill1.color.setHex(0xffe6c7);
+    fill1.intensity = 0.46;
+    fill2.color.setHex(0xcbe6ff);
+    fill2.intensity = 0.4;
+    sunCore.material.color.setHex(0xfff6e0);
+    sunHalo.material.color.setHex(0xffeccb);
+    sunHalo.material.opacity = 0.8;
+    clouds.forEach(c => { c.visible = true; });
+    ground.material.color.setHex(0xd4ddd8);
+    renderer.toneMappingExposure = 1.04;
   }
 }
 
@@ -3657,12 +3740,10 @@ let currentMapId = 'training';
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(170, 170),
   new THREE.MeshStandardMaterial({
-    map: groundTex,
-    normalMap: groundNormal,
-    normalScale: new THREE.Vector2(0.7, 0.7),
+    map: mapFloorTex,
     color: 0xffffff,
-    roughness: 0.88,
-    metalness: 0.06
+    roughness: 0.86,
+    metalness: 0.04
   })
 );
 ground.rotation.x = -Math.PI / 2;
@@ -3671,31 +3752,54 @@ scene.add(ground);
 shootables.push(ground);
 
 let arenaMatCache = null;
-function makeArenaMaterial(color, emissive, emissiveIntensity) {
+function arenaTextureFor(matKey) {
+  if (matKey === 'wood') return mapWoodTex;
+  if (matKey === 'metal') return mapMetalTex;
+  if (matKey === 'brick') return mapBrickTex;
+  if (matKey === 'floor') return mapFloorTex;
+  return mapConcreteTex;
+}
+function makeArenaMaterial(color, emissive, emissiveIntensity, matKey = 'concrete') {
+  const texKey = matKey || 'concrete';
+  const tex = arenaTextureFor(texKey);
+  const build = () => new THREE.MeshStandardMaterial({
+    map: tex,
+    color,
+    roughness: texKey === 'metal' ? 0.56 : 0.86,
+    metalness: texKey === 'metal' ? 0.36 : 0.05,
+    emissive, emissiveIntensity
+  });
   if (arenaMatCache) {
-    const key = color + '|' + emissive + '|' + emissiveIntensity;
+    const key = color + '|' + emissive + '|' + emissiveIntensity + '|' + texKey;
     let mat = arenaMatCache.get(key);
     if (mat) return mat;
-    mat = new THREE.MeshStandardMaterial({
-      map: wallTex, normalMap: wallNormal, normalScale: new THREE.Vector2(0.65, 0.65),
-      color, roughness: 0.84, metalness: 0.05, emissive, emissiveIntensity
-    });
+    mat = build();
     arenaMatCache.set(key, mat);
     return mat;
   }
-  return new THREE.MeshStandardMaterial({
-    map: wallTex,
-    normalMap: wallNormal,
-    normalScale: new THREE.Vector2(0.65, 0.65),
-    color, roughness: 0.84, metalness: 0.05,
-    emissive, emissiveIntensity
-  });
+  return build();
 }
 
-function addBox(x, y, z, w, h, d, color, emissive = 0x000000, emissiveIntensity = 1) {
-  const mat = makeArenaMaterial(color, emissive, emissiveIntensity);
+function inferArenaMaterial(id, b) {
+  if (b.m) return b.m;
+  if (b.np) return 'metal';
+  if ((b.base || 0) > 0.5) return 'metal';
+  if (id === 'warehouse') {
+    if (b.h >= 6) return 'concrete';
+    if (b.h >= 2.5) return 'metal';
+    if (b.c === 0x6e6350) return 'concrete';
+    return 'wood';
+  }
+  if (b.h <= 1.7 && b.w <= 5 && b.d <= 5) return 'wood';
+  if (b.c === 0x7a4f3d || b.c === 0x466f78) return 'metal';
+  return 'concrete';
+}
+
+function addBox(x, y, z, w, h, d, color, emissive = 0x000000, emissiveIntensity = 1, matKey = 'concrete', rot = 0) {
+  const mat = makeArenaMaterial(color, emissive, emissiveIntensity, matKey);
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
+  if (rot) m.rotation.y = rot;
   m.castShadow = true;
   m.receiveShadow = true;
   mapGroup.add(m);
@@ -3709,10 +3813,11 @@ const ARENA = 62;
 const MAP_DEFS = {
   training: { name: '废弃训练场', desc: '开阔对称 · 适合练枪', pvp: false },
   dust: { name: '沙城废墟', desc: '沙色巷战 · 掩体与长枪线', pvp: true },
-  pvp_facility: { name: '铁幕工厂', desc: '中央反应堆 · 多路掩体 · 近远战交错', pvp: true, exclusive: true }
+  pvp_facility: { name: '铁幕工厂', desc: '中央反应堆 · 多路掩体 · 近远战交错', pvp: true, exclusive: true },
+  warehouse: { name: '大仓', desc: '中央仓库 · 箱堆掩体 · 四路交战', pvp: true, exclusive: true }
 };
 const PVE_MAPS = ['training'];
-const PVP_MAPS = ['pvp_facility', 'dust'];
+const PVP_MAPS = ['pvp_facility', 'warehouse', 'dust'];
 
 const MAP_LAYOUTS = {
   training: [
@@ -3795,11 +3900,206 @@ const MAP_LAYOUTS = {
     { x: 38, z: -10, w: 10, h: 1.25, d: 1.6, c: 0x6f786f },
     { x: -10, z: 38, w: 1.6, h: 1.25, d: 10, c: 0x6f786f },
     { x: 10, z: -38, w: 1.6, h: 1.25, d: 10, c: 0x6f786f }
+  ],
+  // v66 大仓：中央仓库（四向宽门）+ 外围箱堆/集装箱/侧翼通道，参考和平精英团队竞技仓库图
+  warehouse: [
+    { x: -2.4, z: -1.5, w: 21.20, h: 0.04, d: 25.70, c: 0x2c3234, m: 'concrete', np: true, pv: true, pvFill: '#2b3032' },
+    // ---- 中央仓库（按参考图比例约 21.9m × 26.4m，北/南各 1 门，东/西各 1 门）----
+    { x: -8.425, z: -14.7, w: 9.85, h: 6.2, d: 0.60, c: 0x58514c, m: 'brick', ns: true },
+    { x: 4.825, z: -14.7, w: 7.45, h: 6.2, d: 0.60, c: 0x58514c, m: 'brick', ns: true },
+    { x: -10.575, z: 11.7, w: 5.55, h: 6.2, d: 0.60, c: 0x58514c, m: 'brick', ns: true },
+    { x: 2.675, z: 11.7, w: 11.75, h: 6.2, d: 0.60, c: 0x58514c, m: 'brick', ns: true },
+    { x: -13.35, z: -5.85, w: 0.60, h: 6.2, d: 17.70, c: 0x58514c, m: 'brick', ns: true },
+    { x: -13.35, z: 9.55, w: 0.60, h: 6.2, d: 4.30, c: 0x58514c, m: 'brick', ns: true },
+    { x: 8.55, z: -12.65, w: 0.60, h: 6.2, d: 4.10, c: 0x58514c, m: 'brick', ns: true },
+    { x: 8.55, z: 2.75, w: 0.60, h: 6.2, d: 17.90, c: 0x58514c, m: 'brick', ns: true },
+    // ---- 外围箱堆/集装箱（位置按参考图逐个描点，rot 为绕 Y 轴旋转）----
+    { x: -4.35, z: -40.2, w: 10.50, h: 1.7, d: 3.90, c: 0xd8cf9a, m: 'concrete' },
+    { x: 16.8, z: -41.85, w: 3.00, h: 2.4, d: 4.80, c: 0xcfc38d, m: 'metal' },
+    { x: 7.5, z: -31.65, w: 10.20, h: 1.7, d: 3.00, c: 0xd8cf9a, m: 'concrete' },
+    { x: 4.05, z: -29.7, w: 3.00, h: 1.7, d: 6.60, c: 0xd8cf9a, m: 'concrete' },
+    { x: -3.3, z: -28.2, w: 4.80, h: 1.6, d: 3.00, c: 0xd4ca94, m: 'concrete', rot: 0.55 },
+    { x: -14.1, z: -25.5, w: 3.90, h: 1.6, d: 2.40, c: 0xd4ca94, m: 'concrete', rot: 0.55 },
+    { x: -22.05, z: -21.9, w: 3.60, h: 1.6, d: 2.70, c: 0xd4ca94, m: 'concrete', rot: -0.35 },
+    { x: 16.35, z: -21.45, w: 8.10, h: 1.7, d: 3.00, c: 0xd8cf9a, m: 'concrete' },
+    { x: -9.75, z: -16.05, w: 6.90, h: 1.8, d: 3.30, c: 0xd8cf9a, m: 'concrete' },
+    { x: -10.6, z: -13.0, w: 4.50, h: 1.8, d: 3.00, c: 0xd8cf9a, m: 'concrete' },
+    { x: 24.0, z: -13.8, w: 3.90, h: 1.6, d: 2.70, c: 0xd4ca94, m: 'concrete', rot: 0.6 },
+    { x: -21.0, z: -7.5, w: 5.40, h: 1.6, d: 3.00, c: 0xd4ca94, m: 'concrete', rot: 0.55 },
+    { x: 11.55, z: -8.1, w: 4.80, h: 1.7, d: 2.10, c: 0xd8cf9a, m: 'concrete' },
+    { x: 0.0, z: -6.0, w: 3.60, h: 1.5, d: 2.40, c: 0xd4ca94, m: 'concrete', rot: 0.75 },
+    { x: 24.3, z: 2.55, w: 3.30, h: 1.6, d: 3.00, c: 0xd4ca94, m: 'concrete' },
+    { x: -4.5, z: 3.15, w: 3.60, h: 1.5, d: 2.40, c: 0xd4ca94, m: 'concrete', rot: -0.75 },
+    { x: 16.5, z: 4.95, w: 5.70, h: 1.6, d: 3.00, c: 0xd4ca94, m: 'concrete', rot: 0.55 },
+    { x: -15.75, z: 5.25, w: 4.50, h: 1.7, d: 1.80, c: 0xd8cf9a, m: 'concrete' },
+    { x: 6.45, z: 12.9, w: 5.40, h: 1.8, d: 2.70, c: 0xd8cf9a, m: 'concrete' },
+    { x: 9.9, z: 11.2, w: 3.30, h: 1.8, d: 5.10, c: 0xd8cf9a, m: 'concrete' },
+    { x: -26.85, z: 11.7, w: 2.70, h: 1.6, d: 3.90, c: 0xd4ca94, m: 'concrete', rot: -0.35 },
+    { x: -20.55, z: 18.6, w: 8.10, h: 1.7, d: 2.70, c: 0xd8cf9a, m: 'concrete' },
+    { x: 18.15, z: 20.4, w: 2.40, h: 1.6, d: 2.40, c: 0xd4ca94, m: 'concrete' },
+    { x: 9.15, z: 22.65, w: 4.50, h: 1.6, d: 2.70, c: 0xd4ca94, m: 'concrete', rot: 0.5 },
+    { x: -0.9, z: 27.0, w: 4.50, h: 1.6, d: 2.70, c: 0xd4ca94, m: 'concrete', rot: 0.5 },
+    { x: -11.7, z: 28.8, w: 9.30, h: 1.7, d: 3.30, c: 0xd8cf9a, m: 'concrete' },
+    { x: -8.7, z: 27.0, w: 3.30, h: 1.7, d: 6.00, c: 0xd8cf9a, m: 'concrete' },
+    { x: 0.15, z: 37.2, w: 10.50, h: 1.7, d: 3.90, c: 0xd8cf9a, m: 'concrete' },
+    { x: -21.0, z: 41.1, w: 3.60, h: 2.4, d: 7.20, c: 0xcfc38d, m: 'metal' },
+    { x: 10.35, z: 50.25, w: 1.80, h: 1.9, d: 5.10, c: 0xd8cf9a, m: 'concrete' },
+    { x: -3.75, z: -52.05, w: 2.70, h: 0.9, d: 1.20, c: 0xe0dcc8, m: 'concrete' },
+    { x: 5.7, z: -52.35, w: 6.60, h: 0.9, d: 1.80, c: 0xe0dcc8, m: 'concrete' },
+    { x: -16.2, z: 48.9, w: 3.60, h: 0.9, d: 1.50, c: 0xe0dcc8, m: 'concrete' },
+    { x: -9.3, z: 48.9, w: 4.80, h: 0.9, d: 1.50, c: 0xe0dcc8, m: 'concrete' },
+    { x: 0.75, z: 48.9, w: 3.90, h: 0.9, d: 1.50, c: 0xe0dcc8, m: 'concrete' },
+    { x: -14.3, z: -15.7, w: 0.40, h: 2.4, d: 0.40, c: 0xe0dcc8, m: 'concrete' },
+    { x: 9.5, z: -15.7, w: 0.40, h: 2.4, d: 0.40, c: 0xe0dcc8, m: 'concrete' },
+    { x: -14.3, z: 12.7, w: 0.40, h: 2.4, d: 0.40, c: 0xe0dcc8, m: 'concrete' },
+    { x: 9.5, z: 12.7, w: 0.40, h: 2.4, d: 0.40, c: 0xe0dcc8, m: 'concrete' },
+    // ---- 二层：北/南金属走道 + 4 组楼梯（每阶 0.43m，可跳箱/走楼梯上二层）----
+    { x: 0, z: -20.5, w: 20.00, h: 0.25, d: 2.80, c: 0x55616e, m: 'metal', base: 3.2, pv: true, pvFill: '#6e7f8c' },
+    { x: 0, z: 16.8, w: 20.00, h: 0.25, d: 2.80, c: 0x55616e, m: 'metal', base: 3.2, pv: true, pvFill: '#6e7f8c' },
+    { x: -3.5, z: -20.5, w: 2.20, h: 0.85, d: 1.40, c: 0xd8cf9a, m: 'concrete', base: 3.45, pv: true, pvFill: '#d8cf9a' },
+    { x: 5.5, z: -20.5, w: 2.20, h: 0.85, d: 1.40, c: 0xd8cf9a, m: 'concrete', base: 3.45, pv: true, pvFill: '#d8cf9a' },
+    { x: -5.5, z: 16.8, w: 2.20, h: 0.85, d: 1.40, c: 0xd8cf9a, m: 'concrete', base: 3.45, pv: true, pvFill: '#d8cf9a' },
+    { x: 3.5, z: 16.8, w: 2.20, h: 0.85, d: 1.40, c: 0xd8cf9a, m: 'concrete', base: 3.45, pv: true, pvFill: '#d8cf9a' },
+    { x: -8.7, z: -27.525, w: 1.80, h: 0.43, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: -26.775, w: 1.80, h: 0.86, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: -26.025, w: 1.80, h: 1.29, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: -25.275, w: 1.80, h: 1.72, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: -24.525, w: 1.80, h: 2.15, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: -23.775, w: 1.80, h: 2.58, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: -23.025, w: 1.80, h: 3.01, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: -22.275, w: 1.80, h: 3.44, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: 8.7, z: -27.525, w: 1.80, h: 0.43, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: 8.7, z: -26.775, w: 1.80, h: 0.86, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: 8.7, z: -26.025, w: 1.80, h: 1.29, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: 8.7, z: -25.275, w: 1.80, h: 1.72, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: 8.7, z: -24.525, w: 1.80, h: 2.15, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: 8.7, z: -23.775, w: 1.80, h: 2.58, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: 8.7, z: -23.025, w: 1.80, h: 3.01, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: 8.7, z: -22.275, w: 1.80, h: 3.44, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: 23.825, w: 1.80, h: 0.43, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: 23.075, w: 1.80, h: 0.86, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: 22.325, w: 1.80, h: 1.29, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: 21.575, w: 1.80, h: 1.72, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: 20.825, w: 1.80, h: 2.15, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: 20.075, w: 1.80, h: 2.58, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: 19.325, w: 1.80, h: 3.01, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -8.7, z: 18.575, w: 1.80, h: 3.44, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -3.5, z: 23.825, w: 1.80, h: 0.43, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -3.5, z: 23.075, w: 1.80, h: 0.86, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -3.5, z: 22.325, w: 1.80, h: 1.29, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -3.5, z: 21.575, w: 1.80, h: 1.72, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -3.5, z: 20.825, w: 1.80, h: 2.15, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -3.5, z: 20.075, w: 1.80, h: 2.58, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -3.5, z: 19.325, w: 1.80, h: 3.01, d: 0.75, c: 0x67717d, m: 'metal', np: true },
+    { x: -3.5, z: 18.575, w: 1.80, h: 3.44, d: 0.75, c: 0x67717d, m: 'metal', np: true },
   ]
 };
 
+/* v68：大仓不规则甲板轮廓（按参考图逐点描出，单位米；x 向右，z 向下/南） */
+const WAREHOUSE_OUTLINE = [
+  { x: -10.65, z: -57.00 },
+  { x: -10.65, z: -48.60 },
+  { x: -15.45, z: -43.50 },
+  { x: -16.05, z: -39.00 },
+  { x: -18.45, z: -34.50 },
+  { x: -21.15, z: -30.00 },
+  { x: -23.55, z: -24.00 },
+  { x: -25.35, z: -21.00 },
+  { x: -26.55, z: -16.50 },
+  { x: -29.55, z: -12.60 },
+  { x: -30.45, z: -9.00 },
+  { x: -31.05, z: -3.00 },
+  { x: -30.15, z: 4.50 },
+  { x: -31.05, z: 7.80 },
+  { x: -32.85, z: 11.40 },
+  { x: -29.85, z: 16.50 },
+  { x: -26.25, z: 21.00 },
+  { x: -22.05, z: 30.00 },
+  { x: -22.05, z: 57.00 },
+  { x: 10.95, z: 57.00 },
+  { x: 10.95, z: 37.50 },
+  { x: 13.35, z: 33.00 },
+  { x: 16.95, z: 27.00 },
+  { x: 19.05, z: 22.50 },
+  { x: 21.45, z: 15.00 },
+  { x: 24.15, z: 12.00 },
+  { x: 25.65, z: 9.00 },
+  { x: 27.15, z: -3.00 },
+  { x: 29.55, z: -9.00 },
+  { x: 32.85, z: -14.10 },
+  { x: 33.45, z: -15.90 },
+  { x: 31.05, z: -18.00 },
+  { x: 28.95, z: -21.00 },
+  { x: 24.75, z: -27.00 },
+  { x: 20.85, z: -33.00 },
+  { x: 18.45, z: -37.50 },
+  { x: 18.45, z: -57.00 }
+];
+const MAP_OUTLINES = { warehouse: WAREHOUSE_OUTLINE };
+
+function warehousePointInPoly(x, z) {
+  let inside = false;
+  const poly = WAREHOUSE_OUTLINE;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x, zi = poly[i].z, xj = poly[j].x, zj = poly[j].z;
+    if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function warehouseDistToEdge(x, z) {
+  const poly = WAREHOUSE_OUTLINE;
+  let best = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const ax = poly[j].x, az = poly[j].z, bx = poly[i].x, bz = poly[i].z;
+    const dx = bx - ax, dz = bz - az;
+    const len2 = dx * dx + dz * dz || 1;
+    const t = clamp(((x - ax) * dx + (z - az) * dz) / len2, 0, 1);
+    const d = Math.hypot(x - (ax + dx * t), z - (az + dz * t));
+    if (d < best) best = d;
+  }
+  return best;
+}
+function warehouseDeckInside(x, z, margin = 0.42) {
+  return warehousePointInPoly(x, z) && warehouseDistToEdge(x, z) >= margin;
+}
+
+/* v68：大仓场景外壳 —— 甲板外深色水面 + 按参考图轮廓的甲板地面 + 甲板边线 */
+function buildWarehouseShell() {
+  const water = new THREE.Mesh(
+    new THREE.PlaneGeometry(ARENA * 2, ARENA * 2),
+    new THREE.MeshStandardMaterial({ color: 0x14343b, roughness: 0.32, metalness: 0.28 })
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.position.y = 0.02;
+  water.receiveShadow = true;
+  mapGroup.add(water);
+
+  const shape = new THREE.Shape();
+  WAREHOUSE_OUTLINE.forEach((p, i) => {
+    if (i === 0) shape.moveTo(p.x, -p.z); else shape.lineTo(p.x, -p.z);
+  });
+  shape.closePath();
+  const deck = new THREE.Mesh(
+    new THREE.ShapeGeometry(shape),
+    new THREE.MeshStandardMaterial({ map: getWarehouseDeckTex(), color: 0x9fae9f, roughness: 0.9, metalness: 0.04 })
+  );
+  deck.rotation.x = -Math.PI / 2;
+  deck.position.y = 0.04;
+  deck.receiveShadow = true;
+  mapGroup.add(deck);
+
+  const edgePts = WAREHOUSE_OUTLINE.map(p => new THREE.Vector3(p.x, 0.07, p.z));
+  edgePts.push(edgePts[0].clone());
+  const edge = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(edgePts),
+    new THREE.LineBasicMaterial({ color: 0xd9d3ba, transparent: true, opacity: 0.8 })
+  );
+  mapGroup.add(edge);
+}
+
 function buildArena(mapId) {
   const id = MAP_LAYOUTS[mapId] ? mapId : 'training';
+  currentMapId = id;
 
   for (const m of mapShootables) {
     const idx = shootables.indexOf(m);
@@ -3818,32 +4118,43 @@ function buildArena(mapId) {
   obstacles.length = 0;
   arenaMatCache = new Map();
 
-  const borderColor = id === 'dust' ? 0xc8b189 : id === 'pvp_facility' ? 0x59636e : 0x98a3b0;
+  const borderColor = id === 'dust' ? 0xc8b189 : id === 'pvp_facility' ? 0x59636e : id === 'warehouse' ? 0x525d5f : 0x98a3b0;
   addBox(0, 5, -ARENA, ARENA * 2, 10, 2, borderColor);
   addBox(0, 5, ARENA, ARENA * 2, 10, 2, borderColor);
   addBox(-ARENA, 5, 0, 2, 10, ARENA * 2, borderColor);
   addBox(ARENA, 5, 0, 2, 10, ARENA * 2, borderColor);
 
-  obstacles.push({ x: 0, z: -ARENA, hw: ARENA, hd: 1 });
-  obstacles.push({ x: 0, z: ARENA, hw: ARENA, hd: 1 });
-  obstacles.push({ x: -ARENA, z: 0, hw: 1, hd: ARENA });
-  obstacles.push({ x: ARENA, z: 0, hw: 1, hd: ARENA });
+  obstacles.push({ x: 0, z: -ARENA, hw: ARENA, hd: 1, h: 10 });
+  obstacles.push({ x: 0, z: ARENA, hw: ARENA, hd: 1, h: 10 });
+  obstacles.push({ x: -ARENA, z: 0, hw: 1, hd: ARENA, h: 10 });
+  obstacles.push({ x: ARENA, z: 0, hw: 1, hd: ARENA, h: 10 });
+
+  // v68：大仓按参考图做不规则甲板（水面 + 多边形地面 + 边界），其它地图不变
+  if (id === 'warehouse') buildWarehouseShell();
 
   const layout = MAP_LAYOUTS[id];
   const stripMat = new THREE.MeshStandardMaterial({
-    color: id === 'dust' ? 0xe6b56a : id === 'pvp_facility' ? 0x58d6ff : 0xffb347,
+    color: id === 'dust' ? 0xe6b56a : id === 'pvp_facility' ? 0x58d6ff : id === 'warehouse' ? 0xffc86a : 0xffb347,
     roughness: 0.5, metalness: 0.3,
-    emissive: id === 'pvp_facility' ? 0x0a4a66 : 0x5a2e00, emissiveIntensity: 0.35
+    emissive: id === 'pvp_facility' ? 0x0a4a66 : id === 'warehouse' ? 0x5a3500 : 0x5a2e00, emissiveIntensity: 0.35
   });
   layout.forEach(b => {
-    addBox(b.x, b.h / 2, b.z, b.w, b.h, b.d, b.c);
-    obstacles.push({ x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2 });
+    const baseY = b.base || 0;
+    const topY = baseY + b.h;
+    const rot = b.rot || 0;
+    addBox(b.x, baseY + b.h / 2, b.z, b.w, b.h, b.d, b.c, 0x000000, 1, inferArenaMaterial(id, b), rot);
+    // v68：旋转箱的碰撞用其 AABB 外接盒（略大于箱体本身，避免穿模）
+    const cr = Math.abs(Math.cos(rot)), sr = Math.abs(Math.sin(rot));
+    const hw = rot ? cr * b.w / 2 + sr * b.d / 2 : b.w / 2;
+    const hd = rot ? sr * b.w / 2 + cr * b.d / 2 : b.d / 2;
+    obstacles.push({ x: b.x, z: b.z, hw: hw, hd: hd, h: topY, y0: baseY });
 
+    if (b.np || b.ns || rot) return; // 楼梯 / 无灯带 / 旋转箱不额外加灯带
     const strip = new THREE.Mesh(
       new THREE.BoxGeometry(b.w * 0.72, 0.09, 0.09),
       stripMat
     );
-    strip.position.set(b.x, b.h + 0.06, b.z + b.d / 2 - 0.2);
+    strip.position.set(b.x, topY + 0.06, b.z + b.d / 2 - 0.2);
     strip.castShadow = true;
     mapGroup.add(strip);
   });
@@ -6505,25 +6816,26 @@ function playFootstep(pos, isEnemy = false, enemy = null) {
   if (!audioCtx) return;
   const crouched = !isEnemy && crouchBlend > 0.45;
   if (!isEnemy) {
-    // 玩家自己的脚步：软、轻、居中偏下，不与敌人脚步混在一起
-    const vol = (crouched ? 0.10 : 0.18) * (0.9 + Math.random() * 0.12);
+    // 玩家自己的脚步：压低音量，避免盖过敌人的方位声
+    const vol = (crouched ? 0.022 : 0.055) * (0.9 + Math.random() * 0.12);
     const ok = playSample('step_concrete', vol, rand(1.08, 1.24), masterGain, {
-      lowpass: 3200, highpass: 90
+      lowpass: 2800, highpass: 110
     });
     if (!ok) synthFootstep(false);
     return;
   }
 
-  // 敌人脚步：低沉、重、带距离衰减和 HRTF 方位
+  // 敌人脚步：提高可听度、减少低频闷感并加强 HRTF 方位感
   const boss = enemy && enemy.isBoss;
   const elite = enemy && enemy.isElite;
-  const rate = (boss ? 0.56 : elite ? 0.64 : 0.76) * rand(0.94, 1.06);
-  const vol = (boss ? 0.62 : elite ? 0.46 : 0.34) * rand(0.9, 1.08);
+  const rate = (boss ? 0.62 : elite ? 0.70 : 0.86) * rand(0.94, 1.06);
+  const vol = (boss ? 0.88 : elite ? 0.74 : 0.62) * rand(0.9, 1.08);
   const p = { x: pos.x, y: 0.12, z: pos.z };
   const ok = playSampleAt('step_concrete', p, vol, rate, {
-    lowpass: boss ? 760 : 1250, highpass: 45,
-    refDistance: boss ? 2.4 : 1.6, maxDistance: boss ? 48 : 34,
-    rolloffFactor: boss ? 0.85 : 1.15
+    lowpass: boss ? 1500 : elite ? 1900 : 2300, highpass: 42,
+    refDistance: boss ? 3.2 : elite ? 2.8 : 2.6,
+    maxDistance: boss ? 62 : 55,
+    rolloffFactor: boss ? 0.7 : elite ? 0.75 : 0.8
   });
   if (!ok) synthFootstep(true);
 }
@@ -7588,6 +7900,39 @@ function segmentIntersectsAABB2D(ax, az, bx, bz, o, pad = 0.05) {
   return true;
 }
 
+/* 2D 线段与障碍物 AABB 相交，返回进入参数 t（0~1），不相交返回 -1；用于垂直判定 */
+function segmentIntersectAABB2DTime(ax, az, bx, bz, o, pad = 0.05) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  let tmin = 0;
+  let tmax = 1;
+  const minX = o.x - o.hw - pad;
+  const maxX = o.x + o.hw + pad;
+  const minZ = o.z - o.hd - pad;
+  const maxZ = o.z + o.hd + pad;
+  if (Math.abs(dx) < 1e-8) {
+    if (ax < minX || ax > maxX) return -1;
+  } else {
+    let t1 = (minX - ax) / dx;
+    let t2 = (maxX - ax) / dx;
+    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return -1;
+  }
+  if (Math.abs(dz) < 1e-8) {
+    if (az < minZ || az > maxZ) return -1;
+  } else {
+    let t1 = (minZ - az) / dz;
+    let t2 = (maxZ - az) / dz;
+    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return -1;
+  }
+  return tmin;
+}
+
 function hasLineOfSight(ax, az, bx, bz) {
   for (const o of obstacles) {
     if (segmentIntersectsAABB2D(ax, az, bx, bz, o, 0.08)) return false;
@@ -7669,7 +8014,13 @@ function updateEnemyBullets(dt) {
     }
     if (!consumed && segLen > 0.0001) {
       for (const o of obstacles) {
-        if (segmentIntersectsAABB2D(prev.x, prev.z, b.pos.x, b.pos.z, o, 0.03)) {
+        const ht = segmentIntersectAABB2DTime(prev.x, prev.z, b.pos.x, b.pos.z, o, 0.03);
+        if (ht < 0) continue;
+        // 垂直判定：子弹高度高于掩体顶部时从上方飞过，低掩体不再挡高弹道
+        const yAt = prev.y + (b.pos.y - prev.y) * ht;
+        const top = o.h === undefined ? 10 : o.h;
+        const bottom = o.y0 || 0;
+        if (yAt <= top + 0.06 && yAt >= bottom - 0.06) {
           consumed = true;
           break;
         }
@@ -7896,7 +8247,7 @@ const ENEMY_KINDS = {
     name: '狙击兵', hp: 95, scale: 1.2, speed: [1.3, 1.7],
     attackRange: 2.05, attackCd: [1.0, 1.3], melee: [5, 8],
     ranged: true, weapon: 'awp', aimHead: true,
-    rangedCount: 1, rangedSpread: 0, rangedSpeed: [548, 556], rangedGravity: 9.8, rangedDmg: [20, 20],
+    rangedCount: 1, rangedSpread: 0, rangedSpeed: [548, 556], rangedGravity: 9.8, rangedDmg: [10, 10],
     rangedCd: [2.8, 3.6], rangedRange: 48,
     armorColor: 0x9b84d8, limbColor: 0x65558a, headColor: 0xb9a2f0,
     coreColor: 0xd07bff, eyeColor: 0xd88bff, scoreValue: 160, bobRate: 7,
@@ -7907,7 +8258,7 @@ const ENEMY_KINDS = {
     attackRange: 2.05, attackCd: [1.0, 1.3], melee: [5, 8],
     ranged: true, weapon: 'm4a1',
     rangedCount: 1, rangedSpread: 0.02, burstMin: 3, burstMax: 5, burstInterval: 0.13,
-    rangedSpeed: [505, 515], rangedGravity: 9.8, rangedDmg: [7, 7],
+    rangedSpeed: [505, 515], rangedGravity: 9.8, rangedDmg: [3, 3],
     rangedCd: [1.8, 2.6], rangedRange: 34,
     armorColor: 0x7d8f7a, limbColor: 0x4f5d4c, headColor: 0x9eb09a,
     coreColor: 0xffb347, eyeColor: 0xffc04d, scoreValue: 140, bobRate: 8,
@@ -8129,6 +8480,8 @@ function applyEnemyHitReaction(e, dirX, dirZ, opts = {}) {
     // 打中蓄力中的远程敌人会打断这一发
     if (e.chargeT > 0) {
       e.chargeT = 0;
+      e.chargeAimSet = false;
+      e.chargeLockAt = 0;
       e.rangedCd = Math.max(e.rangedCd || 0, 0.35);
       if (e.laser) e.laser.visible = false;
     }
@@ -8177,6 +8530,23 @@ function getEnemyLaser(e) {
   return e.laser;
 }
 
+/* v66：蓄力锁定瞄准点。
+   - 狙击兵（aimHead）锁头；连发普通敌人随机锁头/胸/腹/腿；其他锁胸
+   - 锁定后激光不再跟随玩家，子弹沿锁定方向飞行，玩家可移动躲避 */
+function enemyLockAim(e, tgt) {
+  if (!e || !tgt) return;
+  let offset = e.aimHead ? 0.02 : 0.45;
+  if (!e.aimHead && !e.isBoss && e.burstMin && e.burstMax) {
+    // 连发敌人随机瞄准身体部位：头 / 胸 / 腹 / 腿
+    const offsets = [0.02, 0.35, 0.72, 1.10];
+    offset = offsets[randInt(0, offsets.length - 1)];
+  }
+  e.chargeAimX = tgt.x;
+  e.chargeAimY = tgt.y - (tgt.crouch || 0) * 0.55 - offset;
+  e.chargeAimZ = tgt.z;
+  e.chargeAimSet = true;
+}
+
 function updateEnemyLaser(e, tgt) {
   if (!e.chargeT || e.chargeT <= 0) {
     if (e.laser) e.laser.visible = false;
@@ -8186,16 +8556,24 @@ function updateEnemyLaser(e, tgt) {
   const laser = getEnemyLaser(e);
   if (e.gunMuzzle) e.gunMuzzle.getWorldPosition(_projOrigin);
   else _projOrigin.set(e.pos.x, 1.18 * e.scale, e.pos.z + 0.25 * e.scale);
-  const targetX = tgt.x;
-  // 蹲下时眼睛会降低 0.55m，瞄准点也要跟着下移；狙击兵激光也指向头部
-  const targetY = tgt.y - (tgt.crouch || 0) * 0.55 - (e.aimHead ? 0.02 : 0.45);
-  const targetZ = tgt.z;
+  let targetX, targetY, targetZ;
+  if (e.chargeAimSet) {
+    targetX = e.chargeAimX;
+    targetY = e.chargeAimY;
+    targetZ = e.chargeAimZ;
+  } else {
+    targetX = tgt.x;
+    // 蹲下时眼睛会降低 0.55m，瞄准点也要跟着下移；狙击兵激光也指向头部
+    targetY = tgt.y - (tgt.crouch || 0) * 0.55 - (e.aimHead ? 0.02 : 0.45);
+    targetZ = tgt.z;
+  }
   const arr = laser.geometry.attributes.position;
   arr.setXYZ(0, _projOrigin.x, _projOrigin.y, _projOrigin.z);
   arr.setXYZ(1, targetX, targetY, targetZ);
   arr.needsUpdate = true;
   const p = clamp(1 - e.chargeT / Math.max(0.01, e.chargeMax || 0.55), 0, 1);
-  laser.material.opacity = 0.16 + p * 0.68;
+  // 锁定后激光变亮，提示玩家激光不再跟随、可以侧移躲开
+  laser.material.opacity = e.chargeAimSet ? 0.92 : 0.16 + p * 0.55;
   laser.visible = true;
 }
 
@@ -8261,9 +8639,14 @@ function enemyShootWeapon(e, tgt) {
   else _projOrigin.set(e.pos.x, 1.18 * e.scale, e.pos.z + 0.25 * e.scale);
 
   tgt = tgt || { x: player.pos.x, y: player.pos.y, z: player.pos.z, crouch: crouchBlend };
-  // 狙击兵/夜枭优先瞄准头部；其他远程敌人瞄准胸口
-  const aimOffset = e.aimHead ? 0.02 : 0.45;
-  const target = new THREE.Vector3(tgt.x, tgt.y - (tgt.crouch || 0) * 0.55 - aimOffset, tgt.z);
+  // v66：优先沿蓄力时锁定的激光方向发射；没有锁定（旧逻辑兜底）才重新瞄准当前位置
+  let target;
+  if (e.chargeAimSet) {
+    target = new THREE.Vector3(e.chargeAimX, e.chargeAimY, e.chargeAimZ);
+  } else {
+    const aimOffset = e.aimHead ? 0.02 : 0.45;
+    target = new THREE.Vector3(tgt.x, tgt.y - (tgt.crouch || 0) * 0.55 - aimOffset, tgt.z);
+  }
   const baseDir = target.clone().sub(_projOrigin).normalize();
   const count = Math.max(1, e.rangedCount || 1);
   const spread = Math.max(0, e.rangedSpread || 0);
@@ -8671,6 +9054,11 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
     bobRate: cfg.bobRate,
     attackCd: rand(0.6, 1.2),
     rangedCd: rand(1.4, 2.4),
+    chargeAimSet: false,
+    chargeAimX: 0,
+    chargeAimY: 1.5,
+    chargeAimZ: 0,
+    chargeLockAt: 0,
     flash: 0,
     bob: Math.random() * Math.PI * 2,
     walkPhase: Math.random() * Math.PI * 2,
@@ -8966,6 +9354,11 @@ function spawnEnemy(type) {
     bobRate: cfg.bobRate,
     attackCd: rand(0.6, 1.2),
     rangedCd: rand(1.4, 2.4),
+    chargeAimSet: false,
+    chargeAimX: 0,
+    chargeAimY: 1.5,
+    chargeAimZ: 0,
+    chargeLockAt: 0,
     flash: 0,
     bob: Math.random() * Math.PI * 2,
     walkPhase: Math.random() * Math.PI * 2,
@@ -10179,6 +10572,12 @@ function updateGrenades(dt) {
     // 与建筑/掩体/围墙碰撞并反弹
     const gr = 0.18;
     for (const o of obstacles) {
+      // 垂直判定：手雷从低掩体上方飞过、或从二层平台下方飞过时不触发反弹
+      {
+        const top = o.h === undefined ? 10 : o.h;
+        const bottom = o.y0 || 0;
+        if (g.mesh.position.y > top + 0.22 || g.mesh.position.y + 0.22 < bottom) continue;
+      }
       const dx = g.mesh.position.x - o.x;
       const dz = g.mesh.position.z - o.z;
       const px = o.hw + gr - Math.abs(dx);
@@ -10719,22 +11118,28 @@ function updateEnemies(dt) {
         }
       }
       if (e.chargeT > 0) {
-        // 蓄力阶段：激光持续跟踪玩家，结束后才真正发射
+        // 蓄力阶段：前段激光跟踪玩家，后段锁定方向并原地蓄力，最后沿锁定方向发射
         e.chargeT -= dt;
+        if (!e.chargeAimSet && e.chargeT <= (e.chargeLockAt || 0)) {
+          enemyLockAim(e, tgt);
+        }
         updateEnemyLaser(e, tgt);
         if (e.chargeT <= 0) {
           e.chargeT = 0;
+          if (!e.chargeAimSet) enemyLockAim(e, tgt);
           fireEnemyRanged(e, tgt);
         }
       } else if (e.burstLeft <= 0 && e.rangedCd <= 0 && dist < e.rangedRange && hasLOS && !(e.slamWindupT > 0) && !(e.blinkWarnT > 0)) {
         const hpRatio = e.maxHp > 0 ? clamp(e.hp / e.maxHp, 0, 1) : 1;
         const bossPhase = e.isBoss ? (hpRatio > 0.66 ? 1 : hpRatio > 0.33 ? 2 : 3) : 0;
         e.chargeMax = e.isBoss
-          ? (bossPhase === 3 ? (e.bossCharge ? e.bossCharge[2] : 0.50)
-            : bossPhase === 2 ? (e.bossCharge ? e.bossCharge[1] : 0.60)
-            : (e.bossCharge ? e.bossCharge[0] : 0.72))
-          : (e.isElite ? 0.55 : 0.50);
+          ? (bossPhase === 3 ? (e.bossCharge ? e.bossCharge[2] : 0.70)
+            : bossPhase === 2 ? (e.bossCharge ? e.bossCharge[1] : 0.80)
+            : (e.bossCharge ? e.bossCharge[0] : 0.90))
+          : (e.isElite ? 0.95 : 0.80);
         e.chargeT = e.chargeMax;
+        e.chargeAimSet = false;
+        e.chargeLockAt = e.chargeMax * 0.45; // 最后 45% 蓄力时间锁定方向（激光停止跟随）
         let nextCd = rand(e.rangedCdMin, e.rangedCdMax);
         if (e.isBoss) nextCd *= (bossPhase === 3 ? (e.bossPhaseCd ? e.bossPhaseCd[2] : 0.68)
           : bossPhase === 2 ? (e.bossPhaseCd ? e.bossPhaseCd[1] : 0.84) : 1);
@@ -11944,20 +12349,32 @@ function ensureMapForPlayMode() {
 function mapPreviewSvg(mapId) {
   const layout = MAP_LAYOUTS[mapId] || [];
   const isPvp = !!(MAP_DEFS[mapId] && MAP_DEFS[mapId].pvp);
+  const outline = MAP_OUTLINES[mapId] || null;
   let grid = '';
   for (let i = -60; i <= 60; i += 20) {
     grid += `<path d="M${i} -62V62M-62 ${i}H62"/>`;
   }
-  const boxes = layout.map(b => {
-    const fill = b.h >= 5 ? (isPvp ? '#6f7f8c' : '#8a94a0') : b.h >= 2.5 ? (isPvp ? '#9a6a4c' : '#b08a5a') : (isPvp ? '#5f8f8f' : '#6f9b7a');
-    return `<rect x="${(b.x - b.w / 2).toFixed(2)}" y="${(b.z - b.d / 2).toFixed(2)}" width="${b.w}" height="${b.d}" rx="0.7" fill="${fill}" stroke="rgba(255,255,255,.14)" stroke-width=".35"/>`;
+  const boxes = layout.filter(b => !b.np || b.pv).map(b => {
+    let fill;
+    if (b.pvFill) fill = b.pvFill;
+    else if (mapId === 'warehouse') {
+      fill = b.h >= 5 ? '#4c5660' : b.base > 0 ? '#6e7f8c' : b.h >= 2.5 ? '#b08a55' : b.h <= 1.0 ? '#e6e0cf' : '#d8cf9a';
+    } else {
+      fill = b.h >= 5 ? (isPvp ? '#6f7f8c' : '#8a94a0') : b.h >= 2.5 ? (isPvp ? '#9a6a4c' : '#b08a5a') : (isPvp ? '#5f8f8f' : '#6f9b7a');
+    }
+    const rot = b.rot ? ` transform="rotate(${(-b.rot * 180 / Math.PI).toFixed(1)} ${b.x} ${b.z})"` : '';
+    return `<rect x="${(b.x - b.w / 2).toFixed(2)}" y="${(b.z - b.d / 2).toFixed(2)}" width="${b.w}" height="${b.d}" rx="0.7" fill="${fill}" stroke="rgba(255,255,255,.14)" stroke-width=".35"${rot}/>`;
   }).join('');
   let spawns = '';
   if (isPvp) {
-    spawns = PVP_SPAWNS.map(sp => `<circle cx="${sp.x}" cy="${sp.z}" r="3.2" fill="none" stroke="#ffd27a" stroke-width="1.1"/><circle cx="${sp.x}" cy="${sp.z}" r="1.1" fill="#ffd27a"/>`).join('');
+    spawns = pvpSpawnsForMap(mapId).map(sp => `<circle cx="${sp.x}" cy="${sp.z}" r="3.2" fill="none" stroke="#ffd27a" stroke-width="1.1"/><circle cx="${sp.x}" cy="${sp.z}" r="1.1" fill="#ffd27a"/>`).join('');
   }
+  const bg = outline
+    ? `<rect x="-70" y="-70" width="140" height="140" fill="#0d1b1f"/>` +
+      `<polygon points="${outline.map(p => `${p.x.toFixed(2)},${p.z.toFixed(2)}`).join(' ')}" fill="#39443f" stroke="#d8d2b8" stroke-opacity=".7" stroke-width=".8"/>`
+    : `<rect x="-70" y="-70" width="140" height="140" fill="#10140f"/>`;
   return `<svg viewBox="-70 -70 140 140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">` +
-    `<rect x="-70" y="-70" width="140" height="140" fill="#10140f"/>` +
+    bg +
     `<g fill="none" stroke="#ffffff" stroke-opacity=".055" stroke-width=".4">${grid}</g>` +
     `<rect x="-62" y="-62" width="124" height="124" fill="none" stroke="#b58a4a" stroke-opacity=".55" stroke-width="1"/>` +
     boxes + spawns + `</svg>`;
@@ -13437,7 +13854,7 @@ function updatePlayer(dt) {
   }
 
   if (input.jump && player.onGround && crouchBlend < 0.45) {
-    player.vel.y = 7.4;
+    player.vel.y = 9.4; // v67：跳得更高，可以跳上箱子/低箱
     player.onGround = false;
     addShake(0.05);
     input.jump = false; // 消耗这次跳跃，长按不会落地后自动连跳
@@ -13445,36 +13862,96 @@ function updatePlayer(dt) {
 
   player.vel.y -= 24 * dt;
 
+  const prevX = player.pos.x, prevZ = player.pos.z;
   player.pos.x += player.vel.x * dt;
   player.pos.z += player.vel.z * dt;
   player.pos.y += player.vel.y * dt;
 
-  if (player.pos.y <= player.height) {
+  const r = player.radius;
+  const STEP_HEIGHT = 0.45; // 可直接迈上一层的高度（楼梯 0.43 一阶）
+  const PLAYER_HEAD = 0.18; // 眼睛到头顶的缓冲
+  // ---- 水平碰撞：跳过可以踩上去的矮障碍，以及头顶上方的二层平台 ----
+  {
+    const feetEarly = player.pos.y - player.height;
+    for (const o of obstacles) {
+      const top = o.h === undefined ? 10 : o.h;
+      const baseY = o.y0 || 0;
+      if (baseY > feetEarly + 0.05) continue; // 二层平台/天桥：下方可穿过
+      if (top <= feetEarly + STEP_HEIGHT) continue; // 可直接迈上去
+      const dx = player.pos.x - o.x;
+      const dz = player.pos.z - o.z;
+      const px = o.hw + r - Math.abs(dx);
+      const pz = o.hd + r - Math.abs(dz);
+
+      if (px > 0 && pz > 0) {
+        if (px < pz) {
+          player.pos.x += Math.sign(dx || 1) * px;
+          player.vel.x = 0;
+        } else {
+          player.pos.z += Math.sign(dz || 1) * pz;
+          player.vel.z = 0;
+        }
+      }
+    }
+  }
+  // ---- v68 大仓：不规则甲板边界（多边形），不允许走出甲板落水 ----
+  if (currentMapId === 'warehouse') {
+    const edgeR = r;
+    if (!warehouseDeckInside(player.pos.x, player.pos.z, edgeR)) {
+      if (warehouseDeckInside(player.pos.x, prevZ, edgeR)) {
+        player.pos.z = prevZ; player.vel.z = 0;
+      } else if (warehouseDeckInside(prevX, player.pos.z, edgeR)) {
+        player.pos.x = prevX; player.vel.x = 0;
+      } else {
+        player.pos.x = prevX; player.pos.z = prevZ; player.vel.x = 0; player.vel.z = 0;
+      }
+    }
+  }
+  // ---- 头顶碰到二层平台底部：压回平台下方，不横向弹飞 ----
+  {
+    for (const o of obstacles) {
+      const baseY = o.y0 || 0;
+      if (baseY <= 0.05) continue;
+      const feet = player.pos.y - player.height;
+      const top = o.h === undefined ? 10 : o.h;
+      if (feet >= top - 0.02) continue;
+      if (Math.abs(player.pos.x - o.x) <= o.hw + r * 0.65 &&
+          Math.abs(player.pos.z - o.z) <= o.hd + r * 0.65) {
+        const maxEye = baseY - PLAYER_HEAD;
+        if (player.pos.y > maxEye) {
+          player.pos.y = maxEye;
+          if (player.vel.y > 0) player.vel.y = 0;
+        }
+      }
+    }
+  }
+  // ---- 支撑面：站上矮箱/台阶/二层平台，并自动迈上台阶 ----
+  let supportTop = 0;
+  {
+    const feetNow = player.pos.y - player.height;
+    const sm = r * 0.55;
+    const canTop = feetNow + STEP_HEIGHT + 0.08;
+    for (const o of obstacles) {
+      const top = o.h === undefined ? 10 : o.h;
+      const baseY = o.y0 || 0;
+      if (top > canTop) continue; // 太高，不能作为当前落脚面
+      if (baseY > feetNow + 0.05) continue; // 平台底部高于脚，不能踩
+      if (Math.abs(player.pos.x - o.x) <= o.hw + sm &&
+          Math.abs(player.pos.z - o.z) <= o.hd + sm) {
+        if (top > supportTop) supportTop = top;
+      }
+    }
+  }
+  const groundEye = player.height + supportTop;
+  if (player.pos.y <= groundEye + 0.0001) {
     if (!player.onGround && player.vel.y < -8) addShake(0.12);
-    player.pos.y = player.height;
+    player.pos.y = groundEye;
     player.vel.y = 0;
     player.onGround = true;
   } else {
     player.onGround = false;
   }
-
-  const r = player.radius;
-  for (const o of obstacles) {
-    const dx = player.pos.x - o.x;
-    const dz = player.pos.z - o.z;
-    const px = o.hw + r - Math.abs(dx);
-    const pz = o.hd + r - Math.abs(dz);
-
-    if (px > 0 && pz > 0) {
-      if (px < pz) {
-        player.pos.x += Math.sign(dx || 1) * px;
-        player.vel.x = 0;
-      } else {
-        player.pos.z += Math.sign(dz || 1) * pz;
-        player.vel.z = 0;
-      }
-    }
-  }
+  if (player.pos.y < player.height) player.pos.y = player.height;
 
   const speed2D = Math.hypot(player.vel.x, player.vel.z);
   const speedRatio = Math.min(speed2D / MAX_SPEED, 1);
@@ -14343,8 +14820,8 @@ function lanHandleMessage(msg) {
       if (r && r.alive) {
         playSampleAt('step_concrete',
           new THREE.Vector3(r.group.position.x, 0.12, r.group.position.z),
-          0.26, rand(0.92, 1.05), {
-            lowpass: 1500, highpass: 70, refDistance: 1.4, maxDistance: 30, rolloffFactor: 1.15
+          0.64, rand(0.94, 1.06), {
+            lowpass: 2600, highpass: 80, refDistance: 2.6, maxDistance: 55, rolloffFactor: 0.8
           });
       }
       break;
@@ -14543,6 +15020,19 @@ const PVP_SPAWNS = [
   { x: -50, z: 0 },
   { x: 50, z: 0 }
 ];
+/* v68：大仓独立出生点（地图狭长、左右带尖角；四个点都在甲板内且避开箱堆） */
+const MAP_SPAWNS = {
+  warehouse: [
+    { x: -5.5, z: 53 },   // 1 号：南端
+    { x: 4, z: -46 },     // 2 号：北端
+    { x: -28, z: 6.5 },   // 3 号：左侧尖角
+    { x: 25, z: -22 }     // 4 号：右侧中上
+  ]
+};
+function pvpSpawnsForMap(mapId) {
+  const id = mapId || currentMapId;
+  return (MAP_SPAWNS && MAP_SPAWNS[id]) || PVP_SPAWNS;
+}
 const pvpState = {
   target: PVP_TARGET_KILLS,
   scores: [],
@@ -14555,8 +15045,9 @@ function lanLocalActorId() {
   return 'host';
 }
 function pvpSpawnBySlot(index) {
-  const i = ((Number(index) || 0) % PVP_SPAWNS.length + PVP_SPAWNS.length) % PVP_SPAWNS.length;
-  return PVP_SPAWNS[i];
+  const arr = pvpSpawnsForMap();
+  const i = ((Number(index) || 0) % arr.length + arr.length) % arr.length;
+  return arr[i];
 }
 function pvpActorPos(id) {
   if (id === 'host') return { x: player.pos.x, y: player.pos.y, z: player.pos.z };
@@ -14572,8 +15063,9 @@ function pvpDistanceBetween(a, b) {
 function pvpPickSpawn() {
   const selfId = lanLocalActorId();
   const others = lanActors().filter(a => a && a.id !== selfId);
-  let best = PVP_SPAWNS[0], bestMin = -1;
-  for (const sp of PVP_SPAWNS) {
+  const spawnList = pvpSpawnsForMap();
+  let best = spawnList[0], bestMin = -1;
+  for (const sp of spawnList) {
     let minD = 999;
     for (const a of others) {
       minD = Math.min(minD, Math.hypot(a.x - sp.x, a.z - sp.z));
@@ -15739,7 +16231,7 @@ function updateNetProxy(e, dt) {
     arr.setXYZ(0, e.pos.x, 1.18 * e.scale, e.pos.z + 0.25 * e.scale);
     arr.setXYZ(1, t.aim.x, t.aim.y, t.aim.z);
     arr.needsUpdate = true;
-    laser.material.opacity = 0.25 + 0.5 * clamp(Number(t.aim.charge) || 0, 0, 1);
+    laser.material.opacity = t.aim.locked ? 0.92 : (0.25 + 0.5 * clamp(Number(t.aim.charge) || 0, 0, 1));
     laser.visible = true;
   } else if (e.laser) {
     e.laser.visible = false;
@@ -15950,9 +16442,10 @@ function lanSendSnapshot() {
     let aim = null;
     if (e.chargeT > 0) {
       aim = {
-        x: e.targetX !== undefined ? e.targetX : player.pos.x,
-        y: (e.targetY !== undefined ? e.targetY : player.pos.y) - 0.45,
-        z: e.targetZ !== undefined ? e.targetZ : player.pos.z,
+        x: e.chargeAimSet ? e.chargeAimX : (e.targetX !== undefined ? e.targetX : player.pos.x),
+        y: e.chargeAimSet ? e.chargeAimY : ((e.targetY !== undefined ? e.targetY : player.pos.y) - (e.aimHead ? 0.02 : 0.45)),
+        z: e.chargeAimSet ? e.chargeAimZ : (e.targetZ !== undefined ? e.targetZ : player.pos.z),
+        locked: !!e.chargeAimSet,
         charge: clamp(1 - e.chargeT / Math.max(0.01, e.chargeMax || 0.55), 0, 1)
       };
     }

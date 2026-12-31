@@ -1,4 +1,4 @@
-const CACHE = 'sector-zero-v65';
+const CACHE = 'sector-zero-v68';
 const CORE = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png',
@@ -11,7 +11,9 @@ const CORE = [
   './fx/fx_explosion_a.ogg', './fx/fx_explosion_b.ogg', './fx/fx_explosion_c.ogg',
   './fx/fx_explosion_big.ogg', './fx/fx_explosion_chunky.mp3',
   './fx/fx_slam.ogg', './fx/fx_slam_hit.oga', './fx/fx_slam_crack.oga', './fx/fx_impact_hit.oga',
-  './fx/fx_fire_ignite.ogg', './fx/fx_fuse.ogg', './fx/fx_fire_loop.mp3'
+  './fx/fx_fire_ignite.ogg', './fx/fx_fuse.ogg', './fx/fx_fire_loop.mp3',
+  './tex/floor_concrete.jpg', './tex/wall_concrete_block.jpg', './tex/wall_brick.jpg',
+  './tex/metal_corrugated.jpg', './tex/wood_crate.jpg'
 ];
 
 self.addEventListener('install', e => {
