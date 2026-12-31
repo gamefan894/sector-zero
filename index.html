@@ -1962,7 +1962,7 @@ body.pvp-mode #grenadeBtn{display:none!important;}
     <button type="button" id="exportCfgBtn">导出设置 / 布局</button>
     <button type="button" id="importCfgBtn">导入设置 / 布局</button>
   </div>
-    <div class="set-note" style="opacity:.55;font-size:10px;margin-top:6px;">版本 v64 · 夜枭削弱（方案A）/ 联机与特效修复</div>
+    <div class="set-note" style="opacity:.55;font-size:10px;margin-top:6px;">版本 v65 · Service Worker 不缓存云存档/联机接口</div>
   </div>
   <button id="setClose" class="set-close">完 成</button>
 </div>
@@ -2396,7 +2396,7 @@ let allyAssetsReady = false;
    ========================================================= */
 function initPWA() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js?v=64', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=65', { updateViaCache: 'none' })
       .then(reg => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {
@@ -3009,7 +3009,7 @@ function cloudSetBusy(busy) {
 }
 async function cloudLoadConfig() {
   try {
-    const data = await cloudFetch('/api/account/config', { timeout: 8000 });
+    const data = await cloudFetch('/api/account/config?ts=' + Date.now(), { timeout: 8000 });
     cloudConfig = { enabled: !!data.enabled, storage: data.storage || 'none', hint: data.hint || '' };
   } catch (e) {
     if (e && e.status === 404) {
@@ -3062,7 +3062,7 @@ function scheduleCloudSave() {
 async function cloudPullProfile(silent = false) {
   if (!cloudSession.token) return false;
   try {
-    const data = await cloudFetch('/api/account/profile', { timeout: 15000 });
+    const data = await cloudFetch('/api/account/profile?ts=' + Date.now(), { timeout: 15000 });
     const hasCloud = applyCloudProgress(data.profile);
     if (!hasCloud) {
       if (!silent) setAccountMsg('云端暂无存档，正在上传本机进度…', 'warn');

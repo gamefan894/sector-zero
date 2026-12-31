@@ -1,4 +1,4 @@
-const CACHE = 'sector-zero-v64';
+const CACHE = 'sector-zero-v65';
 const CORE = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png',
@@ -43,6 +43,10 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
+
+  // 账号/云存档接口、联机房间接口绝不走缓存：这类请求必须实时返回，
+  // 否则旧 SW 会把 enabled:false 或旧账号资料缓存下来，服务端改好了前端也不更新。
+  if (url.pathname.startsWith('/api/') || url.pathname === '/lan' || url.pathname.startsWith('/lan/')) return;
 
   // 页面导航：网络优先，离线回退缓存，避免卡在旧 index.html
   if (e.request.mode === 'navigate') {
