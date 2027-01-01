@@ -1974,7 +1974,7 @@ body.pvp-mode #grenadeBtn{display:none!important;}
     <button type="button" id="exportCfgBtn">导出设置 / 布局</button>
     <button type="button" id="importCfgBtn">导入设置 / 布局</button>
   </div>
-    <div class="set-note" style="opacity:.55;font-size:10px;margin-top:6px;">版本 v69 · 大仓修复（地面闪烁 / 二层可站立）· 网页强制横屏全屏</div>
+    <div class="set-note" style="opacity:.55;font-size:10px;margin-top:6px;">版本 v70 · PvP 所见即所得命中 / 本地即时反馈 / 切枪同步</div>
   </div>
   <button id="setClose" class="set-close">完 成</button>
 </div>
@@ -2421,7 +2421,7 @@ let allyAssetsReady = false;
    ========================================================= */
 function initPWA() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js?v=69', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=70', { updateViaCache: 'none' })
       .then(reg => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {
@@ -11942,7 +11942,8 @@ function updateBullets(dt) {
       if (isPvpMode() && NET.active && state.running) {
         const selfId = lanLocalActorId();
         let hitActor = null, hitPart = null, hitDist = Infinity;
-        for (const a of lanActors()) {
+        // v70：用渲染位置做命中判定，保证“看到哪打到哪”
+        for (const a of pvpBulletActors()) {
           if (!a || a.id === selfId) continue;
           const h = playerHitTestSegment(a, prev, b.pos, 0.045);
           if (!h || h.t > 1) continue;
@@ -11961,6 +11962,11 @@ function updateBullets(dt) {
               playHitSound(head, !!res.killed);
             }
           } else if (NET.role === 'guest') {
+            // v70：本地判定命中立刻显示命中标记/音效，不再等主机回执（高延迟下不再“像没打中”）；
+            // 主机回执只负责击杀确认与伤害统计。
+            const headShot = part === 'head';
+            showHitmarker(headShot, false);
+            playHitSound(headShot, false);
             NET.send({ type: 'pvpHit', targetId: hitActor.id, weapon: b.weaponId, part, dist });
           }
           spawnBurst(b.pos.clone(), 0xff9a5a, 5, 4.6);
@@ -13849,6 +13855,11 @@ function updatePlayer(dt) {
       renderWeaponChips();
       updateUI();
       switched = true;
+      // v70：切枪立刻补发一次状态，主机马上拿到新武器，避免切枪后的第一枪被武器校验静默丢弃
+      if (NET.active && NET.connected && NET.role === 'guest') {
+        NET.lastState = 0;
+        lanSendState();
+      }
     }
     if (switchT >= 1) {
       switching = false;
@@ -14849,8 +14860,11 @@ function lanHandleMessage(msg) {
     case 'pvpFeedback':
       if (NET.role === 'guest' && NET.clientId && Number(msg.to) === NET.clientId) {
         const head = msg.part === 'head';
-        showHitmarker(head, !!msg.killed);
-        playHitSound(head, !!msg.killed);
+        // v70：命中标记/音效已在本地命中瞬间显示；这里只补“击杀确认”，避免重复响两次
+        if (msg.killed) {
+          showHitmarker(head, true);
+          playHitSound(head, true);
+        }
         if (msg.damage > 0) runStats.damageDealt += Number(msg.damage) || 0;
       }
       break;
@@ -15833,6 +15847,40 @@ function lanActors() {
   return list;
 }
 
+/* v70：PvP 子弹命中判定用“所见即所得”位置。
+   远端玩家模型为了平滑，用 dt*12 插值追赶 r.target（约落后 50–70ms）；
+   旧判定却用 r.target，敌人横向跑动时判定点比画面领先约 0.3–0.4m（约半个身位），
+   所以“瞄准画面里的敌人开火”会打空。这里改为取模型当前的渲染位置。 */
+function pvpBulletActors() {
+  const list = [];
+  const localId = lanLocalActorId();
+  if (state.running && state.health > 0 && !NET.downed) {
+    list.push({ id: localId, x: player.pos.x, y: player.pos.y, z: player.pos.z, hp: state.health, yaw, crouch: crouchBlend });
+  }
+  const collect = (r, id, includeHost) => {
+    if (!r) return;
+    if (r.isHost && !includeHost) return;
+    if (!r.alive || r.hp <= 0) return;
+    const g = r.group;
+    list.push({
+      id,
+      x: g ? g.position.x : r.target.x,
+      y: g ? (g.position.y + 1.7) : r.target.y,
+      z: g ? g.position.z : r.target.z,
+      hp: r.hp,
+      yaw: r.target.yaw || 0,
+      crouch: (r.anim && r.anim.crouch) ? 1 : 0
+    });
+  };
+  if (NET.active && NET.role === 'host') {
+    for (const [id, r] of NET.remote) collect(r, id, false);
+  } else if (NET.active && NET.role === 'guest' && isPvpMode()) {
+    // PvP：客人端也要能检测自己子弹是否命中主机 / 其他客人
+    for (const [id, r] of NET.remote) collect(r, id, true);
+  }
+  return list;
+}
+
 const _soloTarget = { id: 'host', x: 0, y: 1.7, z: 0, hp: 0 };
 function lanPickTarget(x, z) {
   // 单机 / 主机独自一人：直接返回本地玩家，避免每个敌人每帧分配数组
@@ -15890,7 +15938,8 @@ function pvpGuardFor(attackerId) {
   if (!g) {
     g = {
       weapon: '', tokens: 2, lastAt: 0,
-      ammo: new Map(), recent: [], burstStart: 0, burstWin: 0
+      ammo: new Map(), recent: [], burstStart: 0, burstWin: 0,
+      fireWeapon: '', fireWeaponAt: 0
     };
     NET.pvpGuard.set(attackerId, g);
   }
@@ -15913,6 +15962,9 @@ function pvpTrackGuestFire(attackerId, weaponId) {
   const st = pvpGuardAmmo(g, weaponId);
   if (!st) return;
   const now = performance.now();
+  // v70：记录客人最近一次开火用的武器（切枪瞬间 state 还没到主机时，pvpHit 校验可据此放行）
+  g.fireWeapon = weaponId;
+  g.fireWeaponAt = now;
   if (st.reloadUntil && now >= st.reloadUntil) { st.ammo = st.max; st.reloadUntil = 0; st.hitsAllowed = 0; }
   if (st.reloadUntil) return;
   if (st.ammo <= 0) return;
@@ -15941,12 +15993,15 @@ function pvpValidateGuestHit(attackerId, msg) {
   const weaponId = String(msg.weapon || '');
   const def = WEAPON_DEFS[weaponId];
   if (!def) return null;
-  // 武器必须与客人最近一次状态上报一致（防临时切枪改包）
-  if (r.stateWeapon && r.stateWeapon !== weaponId) return null;
   const targetId = String(msg.targetId || '');
   if (!targetId || targetId === attackerId) return null;
   const g = pvpGuardFor(attackerId);
   const now = performance.now();
+  // 武器必须与客人最近一次状态上报一致（防临时切枪改包）；
+  // v70：切枪后的第一发，state 可能还在路上——同一连接里 fire 消息先于 pvpHit 到达，
+  // 所以也接受刚由 fire 消息登记过的武器，不再静默丢掉切枪后的命中。
+  const fireWeaponOk = g.fireWeapon === weaponId && (now - g.fireWeaponAt) < 2500;
+  if (r.stateWeapon && r.stateWeapon !== weaponId && !fireWeaponOk) return null;
   // 消息限频
   g.recent = g.recent.filter(t => now - t < 1000);
   if (g.recent.length >= 40) return null;
