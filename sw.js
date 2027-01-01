@@ -1,4 +1,4 @@
-const CACHE = 'sector-zero-v68';
+const CACHE = 'sector-zero-v69';
 const CORE = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png',

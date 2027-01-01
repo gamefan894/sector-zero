@@ -1731,6 +1731,17 @@ body.pvp-mode #grenadeBtn{display:none!important;}
   .account-msg{margin:4px 0 2px;font-size:9px;}
 }
 
+/* ---------- v69：竖屏游玩提示（浏览器不支持横屏锁定时兜底，纯 CSS 跟随 in-game + 横竖屏） ---------- */
+#rotateHint{display:none;position:fixed;inset:0;z-index:4000;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;background:rgba(8,11,8,.95);color:#ffd89a;font-weight:900;letter-spacing:3px;font-size:16px;text-align:center;}
+@media (orientation: portrait){ body.in-game.touch #rotateHint{display:flex;} }
+#rotateHint .rh-icon{width:58px;height:58px;border:3px solid #ffd89a;border-radius:12px;position:relative;
+  animation:rh-turn 1.8s ease-in-out infinite;}
+#rotateHint .rh-icon::after{content:'';position:absolute;left:50%;bottom:-11px;width:0;height:0;transform:translateX(-50%);
+  border-left:8px solid transparent;border-right:8px solid transparent;border-top:10px solid #ffd89a;}
+#rotateHint small{display:block;font-size:10px;letter-spacing:1px;color:#b9a37a;font-weight:700;margin-top:2px;}
+@keyframes rh-turn{0%,100%{transform:rotate(0deg);}50%{transform:rotate(90deg);}}
+
 </style>
 </head>
 <body>
@@ -1799,6 +1810,7 @@ body.pvp-mode #grenadeBtn{display:none!important;}
   <span class="ws-ammo" id="wsAmmo1">--</span>
 </button>
 <div id="scopeOverlay"><div id="prismReticle"></div></div>
+<div id="rotateHint"><div class="rh-icon"></div><div>请将手机横屏游玩<small>横屏后自动全屏</small></div></div>
 <div id="upgradePanel" class="hide">
   <div class="up-title">WAVE CLEAR · 选择强化</div>
   <div id="upgradeList"></div>
@@ -1962,7 +1974,7 @@ body.pvp-mode #grenadeBtn{display:none!important;}
     <button type="button" id="exportCfgBtn">导出设置 / 布局</button>
     <button type="button" id="importCfgBtn">导入设置 / 布局</button>
   </div>
-    <div class="set-note" style="opacity:.55;font-size:10px;margin-top:6px;">版本 v68 · 大仓按参考图重做 / 不规则甲板 / 旋转箱堆</div>
+    <div class="set-note" style="opacity:.55;font-size:10px;margin-top:6px;">版本 v69 · 大仓修复（地面闪烁 / 二层可站立）· 网页强制横屏全屏</div>
   </div>
   <button id="setClose" class="set-close">完 成</button>
 </div>
@@ -2409,7 +2421,7 @@ let allyAssetsReady = false;
    ========================================================= */
 function initPWA() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js?v=68', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=69', { updateViaCache: 'none' })
       .then(reg => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {
@@ -2437,10 +2449,15 @@ document.getElementById('installBtn').addEventListener('click', async () => {
   document.getElementById('installBtn').style.display = 'none';
 });
 
+let orientationLocked = false;
 function tryLockLandscape() {
   try {
     if (screen.orientation && screen.orientation.lock) {
-      screen.orientation.lock('landscape').catch(() => {});
+      const p = screen.orientation.lock('landscape');
+      if (p && p.then) {
+        p.then(() => { orientationLocked = true; })
+         .catch(() => { orientationLocked = false; });
+      }
     }
   } catch (e) { /* 忽略 */ }
 }
@@ -2457,16 +2474,51 @@ function isAppFullscreenMode() {
   return false;
 }
 
+function isFullscreenNow() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+}
+
 function tryRequestFullscreen() {
   try {
-    // TWA / 已安装 PWA 本身已经是全屏；手机浏览器也跳过，
-    // 否则 Chrome 会弹出底部 “如需退出全屏模式…” 提示条。
-    if (isTouch || isAppFullscreenMode()) return;
-    if (document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {});
+    // v69：网站（浏览器标签页）游玩时也强制全屏 + 横屏。
+    // Chrome Android 只有在全屏状态下才允许 screen.orientation.lock('landscape')，
+    // 所以先请求全屏，进全屏后再锁横屏；已安装 PWA/TWA 本身已全屏，直接锁横屏即可。
+    // （浏览器不支持全屏/横屏锁定时，由 #rotateHint 的 CSS 竖屏提示兜底）
+    if (isAppFullscreenMode() || isFullscreenNow()) {
+      tryLockLandscape();
+      return;
+    }
+    // 先尝试锁横屏（个别浏览器不要求全屏，能锁就直接锁）
+    tryLockLandscape();
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+    if (!req) return;
+    const ret = req.call(el, { navigationUI: 'hide' });
+    if (ret && ret.then) {
+      ret.then(() => { tryLockLandscape(); }).catch(() => {});
+    } else {
+      setTimeout(tryLockLandscape, 80);
     }
   } catch (e) { /* 忽略 */ }
 }
+
+// v69：进入/退出全屏时重新锁横屏
+document.addEventListener('fullscreenchange', () => {
+  if (isFullscreenNow()) tryLockLandscape();
+  else orientationLocked = false;
+});
+document.addEventListener('webkitfullscreenchange', () => {
+  if (isFullscreenNow()) tryLockLandscape();
+  else orientationLocked = false;
+});
+// v69：联机等异步流程进入战斗时可能已经丢失“用户手势”，局内触摸时补一次全屏/横屏锁
+function requestImmersiveIfNeeded() {
+  if (typeof isTouch !== 'undefined' && !isTouch) return;
+  if (!document.body || !document.body.classList.contains('in-game')) return;
+  if (!isFullscreenNow()) tryRequestFullscreen();
+  else if (!orientationLocked) tryLockLandscape();
+}
+window.addEventListener('pointerdown', requestImmersiveIfNeeded, { passive: true });
 
 /* =========================================================
    1. 基础工具
@@ -3903,7 +3955,10 @@ const MAP_LAYOUTS = {
   ],
   // v66 大仓：中央仓库（四向宽门）+ 外围箱堆/集装箱/侧翼通道，参考和平精英团队竞技仓库图
   warehouse: [
-    { x: -2.4, z: -1.5, w: 21.20, h: 0.04, d: 25.70, c: 0x2c3234, m: 'concrete', np: true, pv: true, pvFill: '#2b3032' },
+    // v69：中央仓库暗色地坪改为「贴地贴片」（decal）由 buildWarehouseShell 单独绘制：
+    // 原先它是 4cm 高的盒体、顶面 y=0.04 正好与不规则甲板（y=0.04）共面，移动端深度精度下
+    // 整片黑色 z-fighting 闪烁。现在略高于甲板 + polygonOffset，且不再作为碰撞体。
+    { x: -2.4, z: -1.5, w: 21.20, h: 0.04, d: 25.70, c: 0x2c3234, m: 'concrete', np: true, pv: true, pvFill: '#2b3032', decal: true },
     // ---- 中央仓库（按参考图比例约 21.9m × 26.4m，北/南各 1 门，东/西各 1 门）----
     { x: -8.425, z: -14.7, w: 9.85, h: 6.2, d: 0.60, c: 0x58514c, m: 'brick', ns: true },
     { x: 4.825, z: -14.7, w: 7.45, h: 6.2, d: 0.60, c: 0x58514c, m: 'brick', ns: true },
@@ -4088,6 +4143,26 @@ function buildWarehouseShell() {
   deck.receiveShadow = true;
   mapGroup.add(deck);
 
+  // v69：中央仓库暗色地坪（贴地贴片）—— 原先它与甲板共面导致整片发黑闪烁，
+  // 现在抬高到甲板之上并启用 polygonOffset，稳定贴在地面上，且不参与碰撞。
+  const innerDef = (MAP_LAYOUTS.warehouse || []).find(b => b.decal);
+  if (innerDef) {
+    const innerMat = new THREE.MeshStandardMaterial({
+      map: mapConcreteTex,
+      color: innerDef.c,
+      roughness: 0.86,
+      metalness: 0.05,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    });
+    const inner = new THREE.Mesh(new THREE.PlaneGeometry(innerDef.w, innerDef.d), innerMat);
+    inner.rotation.x = -Math.PI / 2;
+    inner.position.set(innerDef.x, 0.062, innerDef.z);
+    inner.receiveShadow = true;
+    mapGroup.add(inner);
+  }
+
   const edgePts = WAREHOUSE_OUTLINE.map(p => new THREE.Vector3(p.x, 0.07, p.z));
   edgePts.push(edgePts[0].clone());
   const edge = new THREE.Line(
@@ -4139,6 +4214,7 @@ function buildArena(mapId) {
     emissive: id === 'pvp_facility' ? 0x0a4a66 : id === 'warehouse' ? 0x5a3500 : 0x5a2e00, emissiveIntensity: 0.35
   });
   layout.forEach(b => {
+    if (b.decal) return; // v69：贴地贴片（如大仓暗色地坪）在 buildWarehouseShell 里单独画，不参与碰撞与材质合并
     const baseY = b.base || 0;
     const topY = baseY + b.h;
     const rot = b.rot || 0;
@@ -13872,7 +13948,10 @@ function updatePlayer(dt) {
   const PLAYER_HEAD = 0.18; // 眼睛到头顶的缓冲
   // ---- 水平碰撞：跳过可以踩上去的矮障碍，以及头顶上方的二层平台 ----
   {
-    const feetEarly = player.pos.y - player.height;
+    // v69：本帧重力先把脚往下沉了 24·dt²（低帧率时可达 6cm），会把 0.43m 的楼梯误判成
+    // “迈不上去”而挡住去路；这里把这段下探补回来，保证 30fps 也能正常走楼梯上二层。
+    const gravityDip = player.onGround ? 24 * dt * dt : 0;
+    const feetEarly = player.pos.y - player.height + gravityDip;
     for (const o of obstacles) {
       const top = o.h === undefined ? 10 : o.h;
       const baseY = o.y0 || 0;
@@ -13908,11 +13987,16 @@ function updatePlayer(dt) {
     }
   }
   // ---- 头顶碰到二层平台底部：压回平台下方，不横向弹飞 ----
+  // v69 修复：只有「脚确实在平台/箱体底面以下」（人在平台下面）才算头顶碰撞。
+  // 旧逻辑用 `feet >= top` 判断，结果站在二层走道上（脚 3.45）时，走道上的箱体
+  // （底面 3.45、顶面 4.3）会被误判成“头顶撞到箱底”，瞬间把眼高压到 3.27 以下，
+  // 支撑判定随即失效 → 人直接掉到楼下，表现为“上二楼就被传到底下、站不住”。
   {
     for (const o of obstacles) {
       const baseY = o.y0 || 0;
       if (baseY <= 0.05) continue;
       const feet = player.pos.y - player.height;
+      if (feet >= baseY - 0.06) continue; // 站在平台/箱体上（脚已在底面高度之上）不算头顶碰撞
       const top = o.h === undefined ? 10 : o.h;
       if (feet >= top - 0.02) continue;
       if (Math.abs(player.pos.x - o.x) <= o.hw + r * 0.65 &&
